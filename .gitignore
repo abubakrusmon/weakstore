@@ -1,0 +1,26 @@
+# Секреты и локальные настройки: никогда не публиковать
+appsettings.Local.json
+**/appsettings.Local.json
+.env
+.env.*
+*.pem
+*.pfx
+
+# Загруженные файлы (аватары, фото товаров)
+**/App_Data/
+**/Storage/
+
+# Сборка и зависимости
+bin/
+obj/
+node_modules/
+dist/
+*.tsbuildinfo
+.vs/
+.idea/
+*.user
+*.suo
+
+# Логи проверок, выводы тестов и сборки
+*-output.txt
+test-run*.txt

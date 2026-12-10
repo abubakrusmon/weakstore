@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain: чистая бизнес-логика, без зависимостей -->
+</Project>

@@ -1,0 +1,64 @@
+.pp { padding-top: 24px; padding-bottom: 64px; }
+.pp-state { padding-top: 64px; }
+.pp-crumbs { color: var(--text-3); font-size: 14px; margin-bottom: 20px; }
+.pp-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.pp-info { display: flex; flex-direction: column; gap: 16px; }
+.pp-info h1 { margin: 0; font-size: 40px; line-height: 1.1; }
+.pp-brand { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+
+.gal-main { aspect-ratio: 1 / 1; background: var(--img-bg); border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; }
+.gal-main img { width: 100%; height: 100%; object-fit: contain; }
+.gal-main img.gal-stock { width: 100%; height: 100%; object-fit: cover; }
+.gal-noimg { font-family: var(--font-logo); font-size: 160px; color: var(--border-chip); }
+.gal-thumbs { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.gal-thumbs button { width: 72px; height: 72px; padding: 0; background: var(--img-bg); border: 1px solid var(--border); cursor: pointer; }
+.gal-thumbs button.on { border-color: var(--accent); }
+.gal-thumbs img { width: 100%; height: 100%; object-fit: contain; }
+
+.pp-opt { border: 0; padding: 0; margin: 0; }
+.pp-opt legend { padding: 0; margin-bottom: 8px; color: var(--text-3); }
+.pp-opt legend b { color: var(--text); }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--surface); color: var(--text); border: 1px solid var(--border-chip); padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.chip:hover { border-color: var(--border-hover); }
+.chip.on { border-color: var(--accent); background: rgba(8, 102, 255, .12); }
+.chip.out { color: var(--text-3); text-decoration: line-through; }
+.chip.out.on { text-decoration: none; }
+
+.pp-price { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.pp-price strong { font-size: 34px; }
+.pp-price s { color: var(--text-3); font-size: 18px; }
+.pp-off { background: var(--accent); font-weight: 800; padding: 2px 8px; }
+.pp-stock { margin: 0; font-weight: 600; }
+.pp-stock.ok { color: var(--ok); } .pp-stock.no { color: var(--text-3); }
+.pp-buy { display: flex; gap: 12px; align-items: stretch; }
+.qty { display: inline-flex; align-items: center; border: 1px solid var(--border-chip); }
+.qty button { width: 40px; align-self: stretch; background: transparent; color: var(--text); border: 0; font-size: 20px; cursor: pointer; }
+.qty button:disabled { color: var(--text-3); cursor: default; }
+.qty output { min-width: 36px; text-align: center; font-weight: 700; }
+.pp-added { margin: 0; color: var(--ok); } .pp-err { margin: 0; color: var(--bad); }
+.pp-facts { list-style: none; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--border); display: grid; gap: 6px; color: var(--text-3); }
+.pp-facts b { color: var(--text); }
+
+.notify { display: grid; gap: 10px; }
+.notify-t { margin: 0; color: var(--text-3); }
+.notify-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.notify-row .field { flex: 1 1 220px; }
+.notify-ok { margin: 0; color: var(--ok); } .notify-err { margin: 0; color: var(--bad); }
+
+.pp-sec { margin-top: 48px; }
+.pp-sec h2 { font-size: 28px; margin: 0 0 16px; }
+.pp-sec p { max-width: 70ch; color: var(--text-2, var(--text)); line-height: 1.6; }
+.pp-specs { margin: 0; border-top: 1px solid var(--border); max-width: 720px; }
+.pp-specs > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.pp-specs dt { color: var(--text-3); } .pp-specs dd { margin: 0; font-weight: 600; text-align: right; }
+.pp-pack { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+@media (max-width: 800px) {
+  .pp-top { grid-template-columns: 1fr; gap: 24px; }
+  .pp-info h1 { font-size: 30px; }
+}
+
+.qty { height: 48px; }
+.qty button { display: flex; align-items: center; justify-content: center; padding: 0; text-align: center; line-height: 1; }
+.qty output { display: flex; align-items: center; justify-content: center; min-width: 44px; }

@@ -1,0 +1,12 @@
+{
+  "name": "weakstore-backend-tasks",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Ярлыки для запуска dotnet из VS Code (Terminal > Run Task > npm).",
+  "scripts": {
+    "build": "dotnet build Shop.slnx > build-output.txt 2>&1",
+    "test": "dotnet test Shop.slnx > test-run2.txt 2>&1",
+    "db:up": "docker compose down -v && docker compose up -d",
+    "api": "dotnet run --project src/Shop.WebApi --launch-profile http > api-output.txt 2>&1"
+  }
+}

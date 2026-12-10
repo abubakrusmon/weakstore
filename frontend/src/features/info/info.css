@@ -1,0 +1,8 @@
+.info { padding-top: 56px; }
+.info h1 { margin: 0; font-size: clamp(36px, 5vw, 56px); font-weight: 800; }
+.info-lead { margin: 12px 0 28px; max-width: 720px; font-size: 18px; line-height: 1.5; color: var(--text-2); }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.info-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
+.info-card h2 { margin: 0 0 10px; font-size: 20px; }
+.info-card p { margin: 0 0 8px; color: var(--text-2); line-height: 1.5; }
+.info-back { margin-top: 28px; }

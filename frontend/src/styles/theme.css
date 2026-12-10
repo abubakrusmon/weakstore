@@ -1,0 +1,29 @@
+:root {
+  --bg: #eceef0; --surface: #ffffff; --border: #d6d9dd; --border-hover: #8d949b; --border-chip: #c4c8cd;
+  --text: #0d0d0d; --text-2: #3d4147; --text-3: #5a6067; --muted: #666c73;
+  --accent: #0866ff; --accent-hover: #0052d6; --accent-soft: #0052d6; --accent-pale: #dbe8ff; --ink: #0d0d0d; --ink-hover: #33373c; --panel: rgba(255,255,255,.72); --on-ink: #ffffff; --img-bg: #f1f2f4; --hdr-bg: rgba(236,238,240,.85); --hover: rgba(0,0,0,.06); --ok: #15803d; --bad: #c62828;
+  --danger: #c62828;
+  --font: 'Sofia Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-logo: 'Sofia Sans Extra Condensed', 'Arial Narrow', Impact, sans-serif;
+  --header-h: 76px; --page-pad: clamp(20px, 3.4vw, 48px); --page-max: 1440px;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0b0d; --surface: #14161a; --border: #272a30; --border-hover: #5d636c; --border-chip: #3a3e46;
+  --text: #f5f6f7; --text-2: #c5c9cf; --text-3: #9aa0a8; --muted: #8a9099;
+  --accent: #3b82ff; --accent-hover: #5b97ff; --accent-soft: #8db8ff; --accent-pale: #1d2b4a;
+  --ink: #f5f6f7; --ink-hover: #d9dce0; --on-ink: #0d0d0d; --panel: rgba(20,22,26,.72);
+  --img-bg: #1b1d21; --hdr-bg: rgba(10,11,13,.85); --hover: rgba(255,255,255,.08); --ok: #4ade80; --bad: #ff8a7a; --danger: #ff8a7a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, svg { max-width: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--text); text-decoration: none; } a:hover { color: var(--accent-soft); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; border-radius: 0; }
+input, select, textarea { font: inherit; color: inherit; } input::placeholder { color: var(--muted); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.container { max-width: var(--page-max); margin: 0 auto; padding-inline: var(--page-pad); }
+.logo { font-family: var(--font-logo); font-weight: 900; font-size: 38px; line-height: 1; letter-spacing: -0.2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

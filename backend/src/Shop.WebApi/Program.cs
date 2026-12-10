@@ -1,0 +1,145 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
+using Shop.Application.Common;
+using Shop.Infrastructure;
+using Shop.Infrastructure.Persistence;
+using Shop.Infrastructure.Services;
+using Shop.WebApi.Endpoints;
+using Shop.WebApi.Infrastructure;
+using Shop.WebApi.Realtime;
+using Shop.WebApi.Security;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Сервисы ----------
+builder.Services.AddApplication();
+// Локальные секреты (пароль почты и т.п.): файл не попадает в git.
+// В среде Testing (автотесты API) локальный файл не читается, чтобы тесты не трогали реальные базу и почту.
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+builder.Services.AddInfrastructure(builder.Configuration);
+
+var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwt.Key) || jwt.Key.Length < 32)
+    throw new InvalidOperationException("Задайте секрет подписи токенов: Jwt:Key (не короче 32 символов), например через переменную окружения Jwt__Key.");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false; // оставляем claim «sub» как есть
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        // Без токена (или с просроченным) отвечаем 401 в общем формате ошибок, код auth_required.
+        o.Events = new JwtBearerEvents
+        {
+            // Браузерный WebSocket не умеет слать заголовки: для хабов SignalR токен приходит в строке запроса.
+            OnMessageReceived = ctx =>
+            {
+                if (ctx.Request.Path.StartsWithSegments("/hubs") && ctx.Request.Query["access_token"] is { Count: > 0 } token)
+                    ctx.Token = token;
+                return Task.CompletedTask;
+            },
+            OnChallenge = async ctx =>
+            {
+                ctx.HandleResponse();
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await ctx.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+                {
+                    Status = StatusCodes.Status401Unauthorized,
+                    Title = "auth_required",
+                    Detail = "Каталог доступен только после входа или регистрации.",
+                    Extensions = { ["code"] = "auth_required" }
+                });
+            }
+        };
+    });
+builder.Services.AddShopAuthorization();
+
+builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddSingleton<IRealtimePublisher, SignalRPublisher>();
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+{
+    var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+    if (origins.Length > 0) p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("X-Guest-Token");
+}));
+
+// Защита входа и регистрации от перебора: не более 10 запросов в минуту с одного IP.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+
+var app = builder.Build();
+
+// ---------- Конвейер запросов ----------
+app.UseForwardedHeaders();
+app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseHttpsRedirection();
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(); // документация API: /scalar/v1
+}
+
+// /health — приложение живо; /health/ready — ещё и база данных отвечает.
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
+app.MapAuth();
+app.MapAvatar();
+app.MapStore();
+app.MapCourier();
+app.MapAdmin();
+app.MapSuperAdmin();
+app.MapPayments(app.Environment);
+app.MapStoreExtra();
+app.MapDeliveryPlus();
+app.MapContent();
+app.MapReports();
+app.MapAdminExtra();
+app.MapHub<OrdersHub>("/hubs/orders").RequireAuthorization(Policies.Authenticated);
+app.MapHub<TrackingHub>("/hubs/tracking").RequireAuthorization(Policies.Authenticated);
+app.MapHub<NotificationsHub>("/hubs/notifications").RequireAuthorization(Policies.Authenticated);
+
+// ---------- Инициализация базы ----------
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (app.Configuration.GetValue<bool>("Database:AutoMigrate")) await DbInitializer.ApplyAsync(db);
+    await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+}
+
+app.Run();
+
+public partial class Program;

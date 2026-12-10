@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/Docs/">
+    <File Path="PLAN.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Shop.Domain/Shop.Domain.csproj" />
+    <Project Path="src/Shop.Application/Shop.Application.csproj" />
+    <Project Path="src/Shop.Infrastructure/Shop.Infrastructure.csproj" />
+    <Project Path="src/Shop.WebApi/Shop.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shop.Domain.Tests/Shop.Domain.Tests.csproj" />
+    <Project Path="tests/Shop.ArchitectureTests/Shop.ArchitectureTests.csproj" />
+    <Project Path="tests/Shop.UnitTests/Shop.UnitTests.csproj" />
+    <Project Path="tests/Shop.ApiTests/Shop.ApiTests.csproj" />
+  </Folder>
+</Solution>

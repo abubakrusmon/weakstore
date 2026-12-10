@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Если у вас установлен только .NET 9 SDK, поменяйте на net9.0 и версии пакетов 10.* на 9.* в Directory.Packages.props -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

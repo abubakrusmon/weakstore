@@ -1,0 +1,54 @@
+.pc { border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); transition: border-color .18s; }
+.pc:hover { border-color: var(--border-hover); }
+.pc-link { display: flex; flex-direction: column; gap: 10px; padding: 16px; color: inherit; height: 100%; }
+.pc-link:hover { color: inherit; }
+.pc-img { position: relative; aspect-ratio: 1 / 1; background: var(--img-bg); display: grid; place-items: center; overflow: hidden; }
+.pc-img img { width: 100%; height: 100%; object-fit: contain; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.pc:hover .pc-img img { transform: translateY(-6px) scale(1.04); }
+.pc-img img.pc-stock { object-fit: cover; }
+.pc-noimg { font-family: var(--font-logo); font-size: 96px; color: var(--border-chip); }
+/* */ .pc-off { color: #fff; position: absolute; top: 12px; left: 12px; background: var(--accent); font-weight: 800; font-size: 14px; padding: 4px 8px; }
+.pc-name { margin: 0; font-size: 18px; font-weight: 700; }
+.pc-price { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.pc-price strong { font-size: 18px; } .pc-price s { color: var(--text-3); font-size: 15px; }
+.pc-out { color: var(--text-3); font-size: 14px; }
+.grid-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+
+.pc { display: flex; flex-direction: column; }
+.pc-link { flex: 1; padding-bottom: 8px; }
+.pc-add { display: flex; align-items: center; justify-content: center; text-align: center; width: calc(100% - 32px); margin: 0 16px 16px; padding: 12px 16px; border-radius: 999px; border: 0; background: var(--text, #111); color: var(--surface, #fff); font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s, opacity .15s, background .2s; }
+.pc-add:hover { transform: translateY(-1px); }
+.pc-add:active { transform: scale(.98); }
+.pc-add:disabled { opacity: .6; cursor: default; }
+.pc-add.ok { background: #16a34a; color: #fff; }
+
+/* телефон: по два товара в ряд, чтобы на экране помещалось четыре */
+@media (max-width: 640px) {
+  .grid-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-products .pc { border-radius: 16px; min-width: 0; }
+  .grid-products .pc-link { padding: 8px; gap: 6px; }
+  .grid-products .pc-img { border-radius: 12px; }
+  .grid-products .pc-off { font-size: 11px; padding: 2px 6px; }
+  .grid-products .pc-name { font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; overflow-wrap: anywhere; }
+  .grid-products .pc-price { gap: 2px 6px; }
+  .grid-products .pc-price strong { font-size: 15px; }
+  .grid-products .pc-price s { font-size: 12px; }
+  .grid-products .pc-out { font-size: 12px; }
+  .grid-products .pc-add { width: calc(100% - 16px); margin: 0 8px 8px; padding: 8px 6px; min-height: 38px; font-size: 13px; }
+}
+
+/* реклама в ленте — на всю ширину сетки */
+.ad { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 20px; min-height: 120px; padding: 22px 26px; border-radius: 20px; color: #fff; overflow: hidden; }
+.ad:hover { color: #fff; filter: brightness(1.06); }
+.ad-brand { font-family: var(--font-logo); font-weight: 900; font-size: 44px; line-height: 1; text-transform: uppercase; }
+.ad-copy { display: flex; flex-direction: column; gap: 2px; }
+.ad-copy strong { font-size: 22px; }
+.ad-mark { position: absolute; top: 8px; right: 12px; font-size: 11px; opacity: .8; }
+.feed-end { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0 8px; color: var(--text-3); font-size: 14px; }
+@media (max-width: 640px) { .ad { gap: 14px; min-height: 96px; padding: 24px 16px 16px; border-radius: 16px; } .ad-brand { font-size: 26px; } .ad-copy strong { font-size: 16px; } .ad-copy span { font-size: 13px; } }
+
+/* рекламная картинка целиком: по ширине как один товар */
+.ad.ad-img { grid-column: auto; display: block; padding: 0; min-height: 0; border-radius: 18px; }
+.ad-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.ad-img .ad-mark { display: none; }
+@media (max-width: 700px) { .ad.ad-img { grid-column: 1 / -1; aspect-ratio: 1 / 1; min-height: 0; } }

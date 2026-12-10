@@ -1,0 +1,18 @@
+.auth { max-width: 440px; margin: 0 auto; padding: 64px var(--page-pad) 0; }
+.auth h1 { font-family: var(--font-logo); font-weight: 900; font-size: 48px; line-height: 1; margin: 0 0 8px; }
+.auth .sub { color: var(--text-3); margin: 0 0 28px; }
+.auth form { display: flex; flex-direction: column; gap: 16px; }
+.auth .links { display: flex; justify-content: space-between; margin-top: 20px; font-size: 14px; color: var(--text-3); }
+.auth .links a { color: var(--accent-soft); }
+.tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+.tab { min-height: 44px; padding: 0 18px; border: 1px solid var(--border-chip); font-weight: 600; }
+.tab[aria-selected='true'] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.form-error { color: var(--danger); font-size: 14px; margin: 0; }
+.notice { color: var(--accent-soft); font-size: 14px; margin: 0; }
+.secret { font-family: ui-monospace, Consolas, monospace; background: var(--surface); border: 1px solid var(--border); padding: 12px; word-break: break-all; }
+.codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: ui-monospace, Consolas, monospace; }
+.codes li { background: var(--surface); border: 1px solid var(--border); padding: 8px 12px; list-style: none; }
+
+.auth .form-info { margin: 0; color: var(--text-3); font-size: 14px; }
+.auth .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-soft); cursor: pointer; }
+.auth .link-btn:disabled { color: var(--text-3); cursor: default; }

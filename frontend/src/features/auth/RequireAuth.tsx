@@ -1,0 +1,27 @@
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import type { UserType } from '@/shared/api/types'
+import { useAuth } from './AuthContext'
+import { homeFor } from './roles'
+
+/** Пускает только вошедших; при `roles` — только указанные типы пользователей. */
+export function RequireAuth({ roles }: { roles?: UserType[] }) {
+  const { status, user } = useAuth()
+  const loc = useLocation()
+  if (status === 'loading') return <p className="container" style={{ paddingTop: 64 }} role="status">Загрузка…</p>
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
+  if (roles && !roles.includes(user.type)) return <Navigate to={homeFor(user.type)} replace />
+  return <Outlet />
+}
+
+/** Страницы входа/регистрации: вошедшего отправляем в его панель. */
+export function GuestOnly() {
+  const { status, user } = useAuth()
+  const loc = useLocation()
+  if (status === 'loading') return <p className="container" style={{ paddingTop: 64 }} role="status">Загрузка…</p>
+  if (user) {
+    // Только что зарегистрировались с e-mail — сразу ведём вводить 6-значный код из письма.
+    const justRegistered = loc.pathname === '/register' && user.type === 'Customer' && !!user.email && !user.emailConfirmed
+    return <Navigate to={justRegistered ? '/confirm-email' : homeFor(user.type)} replace />
+  }
+  return <Outlet />
+}

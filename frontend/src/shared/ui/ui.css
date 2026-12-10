@@ -1,0 +1,25 @@
+.btn { min-height: 48px; padding: 0 24px; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; transition: background-color .18s, color .18s, border-color .18s; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-full { width: 100%; }
+.btn-primary { background: var(--accent); color: #fff; } .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-white { background: var(--ink); color: var(--on-ink); } .btn-white:hover:not(:disabled) { background: var(--ink-hover); }
+.btn-secondary { border: 1px solid var(--border-chip); } .btn-secondary:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; color: var(--text-2); }
+.field input { min-height: 48px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border-chip); }
+.field input[aria-invalid='true'] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 13px; }
+
+.phone-wrap { display: flex; align-items: stretch; background: var(--surface); border: 1px solid var(--border-chip); border-radius: var(--r-field, 14px); overflow: hidden; }
+.phone-wrap:focus-within { outline: 3px solid var(--ink); outline-offset: 1px; }
+.phone-wrap[data-invalid='true'] { border-color: var(--danger); }
+.phone-prefix { display: grid; place-items: center; padding: 0 12px 0 16px; font-weight: 800; color: var(--text-2); border-right: 1px solid var(--border-chip); }
+.phone-wrap input { flex: 1; min-width: 0; border: 0 !important; outline: none !important; background: transparent !important; border-radius: 0 !important; }
+
+.otp { position: relative; }
+.otp-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: text; z-index: 1; border: 0; }
+.otp-boxes { display: flex; gap: 10px; }
+.otp-box { flex: 1; min-width: 0; height: 60px; display: grid; place-items: center; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--border-chip); font-size: 28px; font-weight: 800; transition: border-color .15s, transform .15s, background .15s; }
+.otp-box.filled { border-color: var(--ink); }
+.otp:focus-within .otp-box.cur { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+@media (max-width: 420px) { .otp-boxes { gap: 6px; } .otp-box { height: 52px; font-size: 24px; } }

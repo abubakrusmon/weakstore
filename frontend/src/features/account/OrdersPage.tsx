@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { messageOf } from '@/features/auth/errors'
+import { cartApi, statusLabel } from '@/features/cart/cartApi'
+import { Button } from '@/shared/ui/Button'
+import { dateTime, money } from '@/shared/lib/format'
+
+export function OrdersPage() {
+  const [page, setPage] = useState(1)
+  const q = useQuery({ queryKey: ['orders', page], queryFn: () => cartApi.orders(page, 10), retry: false })
+
+  if (q.isPending) return <p aria-busy="true">Загрузка…</p>
+  if (q.isError) return <p role="alert" className="form-error">{messageOf(q.error)}</p>
+  const { items, total, pageSize } = q.data
+  if (items.length === 0) {
+    return (
+      <div className="acc-empty">
+        <h2>Заказов пока нет</h2>
+        <p>Выберите смартфон или аксессуары в каталоге.</p>
+        <Link to="/catalog" className="btn btn-primary">В каталог</Link>
+      </div>
+    )
+  }
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  return (
+    <>
+      <ul className="acc-list" aria-label="Мои заказы">
+        {items.map((o) => (
+          <li key={o.id} className="acc-card">
+            <div>
+              <Link to={`/account/orders/${o.id}`} className="acc-link">Заказ №{o.number}</Link>
+              <div className="acc-sub">{o.createdAt ? dateTime(o.createdAt) : ''} · {o.items.length} поз.</div>
+            </div>
+            <span className="acc-badge">{statusLabel(o.status)}</span>
+            <strong>{money(o.total)}</strong>
+          </li>
+        ))}
+      </ul>
+      {pages > 1 && (
+        <div className="acc-pager">
+          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</Button>
+          <span>{page} / {pages}</span>
+          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Далее</Button>
+        </div>
+      )}
+    </>
+  )
+}
