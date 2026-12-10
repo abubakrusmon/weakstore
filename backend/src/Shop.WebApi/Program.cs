@@ -2,9 +2,11 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using StackExchange.Redis;
 using Shop.Application.Common;
 using Shop.Infrastructure;
 using Shop.Infrastructure.Persistence;
@@ -21,7 +23,23 @@ builder.Services.AddApplication();
 // Локальные секреты (пароль почты и т.п.): файл не попадает в git.
 // В среде Testing (автотесты API) локальный файл не читается, чтобы тесты не трогали реальные базу и почту.
 if (!builder.Environment.IsEnvironment("Testing"))
+{
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+    // Переменные окружения и аргументы запуска остаются сильнее локального файла.
+    builder.Configuration.AddEnvironmentVariables();
+    builder.Configuration.AddCommandLine(args);
+}
+// В продакшене логи пишутся по одной JSON-записи в строке, чтобы их разбирал сборщик логов.
+if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(o =>
+    {
+        o.UseUtcTimestamp = true;
+        o.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+        o.IncludeScopes = true;
+    });
+}
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
@@ -70,7 +88,25 @@ builder.Services
     });
 builder.Services.AddShopAuthorization();
 
-builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+var signalR = builder.Services.AddSignalR(o => o.AddFilter<ConnectionTrackingFilter>())
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+// Несколько экземпляров API: задайте Redis:ConnectionString, и события SignalR будут доходить до клиентов любого из них.
+if (builder.Configuration["Redis:ConnectionString"] is { Length: > 0 } redisConnection)
+{
+    var redisOptions = ConfigurationOptions.Parse(redisConnection);
+    redisOptions.AbortOnConnectFail = false;
+    builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisOptions));
+    signalR.AddStackExchangeRedis(o =>
+    {
+        o.Configuration = redisOptions.Clone();
+        o.Configuration.ChannelPrefix = RedisChannel.Literal("weakstore");
+    });
+}
+builder.Services.AddSingleton<ConnectionTrackingFilter>();
+builder.Services.AddSingleton<ConnectionRegistry>();
+builder.Services.AddSingleton<SessionRevoker>();
+builder.Services.AddSingleton<ISessionRevoker>(sp => sp.GetRequiredService<SessionRevoker>());
+builder.Services.AddHostedService<SessionWatchService>();
 builder.Services.AddSingleton<IRealtimePublisher, SignalRPublisher>();
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
@@ -79,18 +115,25 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     if (origins.Length > 0) p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("X-Guest-Token");
 }));
 
-// Защита входа и регистрации от перебора: не более 10 запросов в минуту с одного IP.
+// Защита входа и регистрации от перебора: по умолчанию не более 10 запросов в минуту с одного IP.
+var authPerMinute = Math.Max(1, builder.Configuration.GetValue("RateLimits:AuthPerMinute", 10));
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Без этого заголовкам обратного прокси верят только с localhost: адреса клиентов за прокси не определятся.
+    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+});
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
@@ -99,12 +142,14 @@ var app = builder.Build();
 
 // ---------- Конвейер запросов ----------
 app.UseForwardedHeaders();
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
@@ -113,9 +158,16 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(); // документация API: /scalar/v1
 }
 
-// /health — приложение живо; /health/ready — ещё и база данных отвечает.
-app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+// /health/live (и /health) — процесс жив; /health/ready — ещё и база данных отвечает.
+foreach (var path in new[] { "/health", "/health/live" })
+    app.MapHealthChecks(path, new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
+// Чтобы клиент мог показать экран «идут работы» ещё до первого запроса к магазину.
+app.MapGet("/api/system/status", async (IMaintenanceMode maintenance, CancellationToken ct) =>
+{
+    var status = await maintenance.GetAsync(ct);
+    return Results.Ok(new { maintenance = status.Enabled, message = status.Enabled ? status.Message : null });
+}).AllowAnonymous().WithTags("System");
 app.MapAuth();
 app.MapAvatar();
 app.MapStore();

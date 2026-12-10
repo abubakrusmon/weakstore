@@ -60,6 +60,9 @@ public static class SettingKeys
     public const string BicycleMaxKm = "delivery.bicycle_max_km";
     public const string OnFootMaxKg = "delivery.on_foot_max_kg";
     public const string BicycleMaxKg = "delivery.bicycle_max_kg";
+    public const string Maintenance = "system.maintenance";
+    public const string MaintenanceMessage = "system.maintenance_message";
+    public const string DefaultMaintenanceMessage = "Ведутся технические работы. Загляните чуть позже.";
 
     public static readonly IReadOnlyList<SettingDefinition> All =
     [
@@ -83,6 +86,8 @@ public static class SettingKeys
         new(BicycleMaxKm, "Курьер на велосипеде: не дальше, км", 7, null, 0.1m, 100),
         new(OnFootMaxKg, "Пеший курьер: вес заказа не больше, кг", 5, null, 0.1m, 100),
         new(BicycleMaxKg, "Курьер на велосипеде: вес заказа не больше, кг", 10, null, 0.1m, 100),
+        new(Maintenance, "Режим обслуживания (1 — магазин закрыт для покупателей, 0 — работает)", 0, null, 0, 1),
+        new(MaintenanceMessage, "Режим обслуживания: что показать покупателям", null, DefaultMaintenanceMessage),
     ];
 }
 

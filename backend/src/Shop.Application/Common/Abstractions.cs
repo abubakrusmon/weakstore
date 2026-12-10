@@ -191,6 +191,12 @@ public interface IRealtimePublisher
     Task PublishAsync(RealtimeBatch batch, CancellationToken ct);
 }
 
+/// <summary>Доступ пользователей изменился: сбросить кэш прав и разорвать их открытые соединения на всех экземплярах API.</summary>
+public interface ISessionRevoker
+{
+    Task RevokeAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct);
+}
+
 public interface ITotpService
 {
     string GenerateSecret();

@@ -276,6 +276,9 @@ public sealed class AdminListPaymentsHandler(IAppDbContext db, IPermissionServic
         var query = from p in db.Payments.AsNoTracking()
                     join o in db.Orders.AsNoTracking() on p.OrderId equals o.Id
                     select new { Payment = p, o.Number };
+        var zones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        if (zones.Count > 0)
+            query = query.Where(x => db.Orders.Any(o => o.Id == x.Payment.OrderId && o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value)));
         if (q.State is { } s) query = query.Where(x => x.Payment.State == s);
         if (q.Method is { } m) query = query.Where(x => x.Payment.Method == m);
         if (q.OrderNumber is { } n) query = query.Where(x => x.Number == n);

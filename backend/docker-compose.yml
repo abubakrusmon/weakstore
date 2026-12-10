@@ -1,3 +1,7 @@
+# Только база (для dotnet run):     docker compose up -d
+# Всё вместе (база и API):          docker compose --profile app up -d --build
+# Дополнительно Redis:              docker compose --profile app --profile redis up -d  (и REDIS_CONNECTION=redis:6379)
+# Значения ниже — для локального запуска. Секреты задайте в файле .env рядом (в git не попадает).
 services:
   postgres:
     image: postgres:17
@@ -5,11 +9,46 @@ services:
     environment:
       POSTGRES_DB: shop
       POSTGRES_USER: shop
-      POSTGRES_PASSWORD: shop_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop_dev_password}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - shop-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: [app]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=shop;Username=shop;Password=${POSTGRES_PASSWORD:-shop_dev_password}
+      Database__AutoMigrate: "true"
+      Jwt__Key: ${JWT_KEY:-}                      # обязателен, не короче 32 символов
+      Seed__SuperAdmin__Email: ${SUPERADMIN_EMAIL:-}
+      Seed__SuperAdmin__Password: ${SUPERADMIN_PASSWORD:-}   # не короче 12 символов
+      Seed__DemoData: "true"
+      Auth__RequireTwoFactorForStaff: ${REQUIRE_2FA:-false}
+      Sms__Provider: log
+      Email__Provider: log
+      Payments__Provider: fake
+      Payments__WebhookSecret: ${PAYMENTS_WEBHOOK_SECRET:-}
+      Redis__ConnectionString: ${REDIS_CONNECTION:-}
+      Cors__Origins__0: http://localhost:5173
+    volumes:
+      - shop-data:/data
+
+  redis:
+    profiles: [redis]
+    image: redis:8-alpine
 
 volumes:
   shop-pgdata:
+  shop-data:

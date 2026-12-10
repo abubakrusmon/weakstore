@@ -1,3 +1,5 @@
+using Shop.Application.Features.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -11,6 +13,12 @@ namespace Shop.Infrastructure;
 
 public static class DependencyInjection
 {
+    // Один клиент на процесс; соединения обновляются, чтобы замечать смену адресов в DNS.
+    private static readonly HttpClient GatewayHttp = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(15)
+    };
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         // Database:Provider = InMemory — режим разработки без PostgreSQL: данные живут, пока запущен API.
@@ -37,12 +45,21 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, TokenService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IMaintenanceMode, MaintenanceMode>();
         services.Configure<PaymentOptions>(config.GetSection(PaymentOptions.Section));
         // Payments:Provider — fake (разработка) или имя реального провайдера. Реального подключают отдельной реализацией IPaymentProvider.
-        if (string.Equals(config[$"{PaymentOptions.Section}:Provider"], "fake", StringComparison.OrdinalIgnoreCase)) services.AddScoped<IPaymentProvider, FakePaymentProvider>();
+        var gateway = config.GetSection(GatewayOptions.Section).Get<GatewayOptions>() ?? new GatewayOptions();
+        services.AddSingleton(gateway);
+        var providerName = config[$"{PaymentOptions.Section}:Provider"];
+        if (string.Equals(providerName, "fake", StringComparison.OrdinalIgnoreCase)) services.AddScoped<IPaymentProvider, FakePaymentProvider>();
+        else if (string.Equals(providerName, "gateway", StringComparison.OrdinalIgnoreCase) && gateway.IsConfigured)
+            services.AddScoped<IPaymentProvider>(sp => new GatewayPaymentProvider(GatewayHttp, gateway,
+                sp.GetRequiredService<ILogger<GatewayPaymentProvider>>()));
         else services.AddScoped<IPaymentProvider, NotConfiguredPaymentProvider>();
         services.AddSingleton<ITotpService, TotpService>();
-        services.AddDataProtection();
+        var dataProtection = services.AddDataProtection();
+        // Ключами шифруются секреты 2FA: в контейнере и при нескольких экземплярах они должны лежать в общей постоянной папке.
+        if (config["DataProtection:KeysPath"] is { Length: > 0 } keys) Microsoft.AspNetCore.DataProtection.DataProtectionBuilderExtensions.PersistKeysToFileSystem(dataProtection, new DirectoryInfo(keys));
         services.Configure<Microsoft.AspNetCore.DataProtection.DataProtectionOptions>(o => o.ApplicationDiscriminator = "WeakStore");
         services.AddSingleton<ISecretProtector, SecretProtector>();
 
@@ -58,7 +75,14 @@ public static class DependencyInjection
         else services.AddSingleton<IEmailSender, NotConfiguredEmailSender>();
 
         // Push: пока только заглушка, пишет в лог. Реальный провайдер подключается здесь.
-        services.AddSingleton<IPushSender, LoggingPushSender>();
+        // Без ключей VAPID push только пишется в лог.
+        var vapid = config.GetSection(VapidOptions.Section).Get<VapidOptions>() ?? new VapidOptions();
+        services.AddSingleton(vapid);
+        services.AddSingleton<IWebPushKeys, WebPushKeys>();
+        if (vapid.IsConfigured)
+            services.AddSingleton<IPushSender>(sp => new WebPushSender(new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
+                vapid, sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<ILogger<WebPushSender>>()));
+        else services.AddSingleton<IPushSender, LoggingPushSender>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         // Подменные номера: пока заглушка, реальный провайдер телефонии подключается здесь.
         services.AddSingleton<IPhoneMasking, StubPhoneMasking>();

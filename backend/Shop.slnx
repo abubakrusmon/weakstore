@@ -14,5 +14,7 @@
     <Project Path="tests/Shop.ArchitectureTests/Shop.ArchitectureTests.csproj" />
     <Project Path="tests/Shop.UnitTests/Shop.UnitTests.csproj" />
     <Project Path="tests/Shop.ApiTests/Shop.ApiTests.csproj" />
+    <Project Path="tests/Shop.IntegrationTests/Shop.IntegrationTests.csproj" />
+    <Project Path="tests/Shop.LoadTests/Shop.LoadTests.csproj" />
   </Folder>
 </Solution>

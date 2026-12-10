@@ -3,11 +3,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Shop.Application.Common;
 using Shop.Domain.Access;
 using Shop.Domain.Delivery;
 using Shop.Domain.Users;
 using Shop.Infrastructure.Persistence;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Shop.IntegrationTests")]
 
 namespace Shop.ApiTests;
 
@@ -42,6 +45,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Email__Provider"] = "log",
             ["Payments__Provider"] = "fake",
             ["Payments__WebhookSecret"] = WebhookSecret,
+            ["Payments__Gateway__WebhookSecret"] = WebhookSecret,
             ["Payments__HighValueThreshold"] = "1000000000",
             ["Seed__DemoData"] = "true",
             ["Storage__ProductImagesPath"] = Path.Combine(Path.GetTempPath(), "weakstore-api-tests", Guid.NewGuid().ToString("N")),
@@ -50,6 +54,39 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Seed__SuperAdmin__Password"] = SuperAdminPassword,
         };
         foreach (var (key, value) in settings) Environment.SetEnvironmentVariable(key, value);
+    }
+
+    // Если задана переменная WEAKSTORE_TEST_PG (подключение с правом создавать базы), тесты идут на настоящем PostgreSQL:
+    // у каждой фабрики своя новая база со всеми миграциями, после тестов она удаляется.
+    private readonly string? _database;
+
+    public ApiFactory()
+    {
+        var server = Environment.GetEnvironmentVariable(PostgresVariable);
+        if (string.IsNullOrWhiteSpace(server)) return;
+        _database = "weakstore_test_" + Guid.NewGuid().ToString("N");
+        Execute(server, $"CREATE DATABASE {_database}");
+        Environment.SetEnvironmentVariable("Database__Provider", "Postgres");
+        Environment.SetEnvironmentVariable("ConnectionStrings__Default",
+            new NpgsqlConnectionStringBuilder(server) { Database = _database, IncludeErrorDetail = true }.ConnectionString);
+    }
+
+    public const string PostgresVariable = "WEAKSTORE_TEST_PG";
+
+    private static void Execute(string server, string sql)
+    {
+        using var connection = new NpgsqlConnection(server);
+        connection.Open();
+        using var command = new NpgsqlCommand(sql, connection);
+        command.ExecuteNonQuery();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing || _database is null) return;
+        NpgsqlConnection.ClearAllPools();
+        Execute(Environment.GetEnvironmentVariable(PostgresVariable)!, $"DROP DATABASE IF EXISTS {_database} WITH (FORCE)");
     }
 
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, "Testing");

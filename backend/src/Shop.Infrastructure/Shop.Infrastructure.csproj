@@ -11,5 +11,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="ClosedXML" />
+    <PackageReference Include="Lib.Net.Http.WebPush" />
   </ItemGroup>
 </Project>

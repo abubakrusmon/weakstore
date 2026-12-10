@@ -18,7 +18,8 @@ using Shop.Domain.Users;
 
 namespace Shop.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options, IRealtimePublisher? realtime = null, ILogger<AppDbContext>? logger = null)
+public class AppDbContext(DbContextOptions<AppDbContext> options, IRealtimePublisher? realtime = null, ILogger<AppDbContext>? logger = null,
+    ISessionRevoker? sessions = null)
     : DbContext(options), IAppDbContext
 {
     public DbSet<User> Users => Set<User>();
@@ -649,12 +650,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IRealtimePubli
 
         await ApplyTemplatesAsync(ct);
 
-        if (realtime is null) return await base.SaveChangesAsync(ct);
-
-        var pending = CollectRealtime();
+        var revoked = sessions is null ? [] : await CollectRevokedAsync(ct);
+        var pending = realtime is null ? null : CollectRealtime();
         var saved = await base.SaveChangesAsync(ct);
-        await PublishAsync(pending, ct);
+        if (revoked.Count > 0) await RevokeAsync(revoked, ct);
+        if (pending is not null) await PublishAsync(pending, ct);
         return saved;
+    }
+
+    /// <summary>Чей доступ меняется этим сохранением: блокировка, удаление, смена пароля, прав, ролей или ограничений.</summary>
+    private async Task<HashSet<Guid>> CollectRevokedAsync(CancellationToken ct)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var e in ChangeTracker.Entries<User>().Where(e => e.State == EntityState.Modified))
+            if ((e.Property(u => u.IsBlocked).IsModified && e.Entity.IsBlocked)
+                || (e.Property(u => u.DeletedAt).IsModified && e.Entity.DeletedAt != null)
+                || e.Property(u => u.PasswordHash).IsModified)
+                ids.Add(e.Entity.Id);
+
+        static bool Changed(EntityState s) => s is EntityState.Added or EntityState.Modified or EntityState.Deleted;
+        ids.UnionWith(ChangeTracker.Entries<UserPermissionOverride>().Where(e => Changed(e.State)).Select(e => e.Entity.UserId));
+        ids.UnionWith(ChangeTracker.Entries<UserRoleTemplate>().Where(e => Changed(e.State)).Select(e => e.Entity.UserId));
+        ids.UnionWith(ChangeTracker.Entries<AdminRestriction>().Where(e => Changed(e.State)).Select(e => e.Entity.UserId));
+
+        var roles = ChangeTracker.Entries<RoleTemplate>().Where(e => e.State is EntityState.Modified or EntityState.Deleted)
+            .Select(e => e.Entity.Id).ToList();
+        if (roles.Count > 0)
+            ids.UnionWith(await Set<UserRoleTemplate>().Where(r => roles.Contains(r.RoleTemplateId)).Select(r => r.UserId).ToListAsync(ct));
+        return ids;
+    }
+
+    private async Task RevokeAsync(HashSet<Guid> userIds, CancellationToken ct)
+    {
+        // Данные уже сохранены: сбой рассылки не должен превращать успешную операцию в ошибку.
+        try { await sessions!.RevokeAsync(userIds, ct); }
+        catch (Exception ex) { logger?.LogError(ex, "Не удалось разорвать соединения после изменения доступа"); }
     }
 
     /// <summary>Свои тексты уведомлений (из админки) подставляются в новые сообщения очереди.</summary>

@@ -74,6 +74,11 @@ public static class DeliveryPlusEndpoints
             .RequirePermission(Permissions.Couriers.Chat);
 
         // ---- Курьер ----
+        admin.MapGet("/couriers/{id:guid}/locations", (Guid id, DateTime? from, DateTime? to, bool? onlySuspicious,
+                    IHandler<CourierLocationsQuery, IReadOnlyList<CourierLocationDto>> h, CancellationToken ct) =>
+                h.Run(new CourierLocationsQuery(id, from, to, onlySuspicious ?? false), ct))
+            .RequirePermission(Permissions.Couriers.View);
+
         var courier = app.MapGroup("/api/courier").WithTags("Courier").RequireAuthorization(Policies.Courier);
 
         courier.MapGet("/route", (IHandler<GetRouteQuery, RouteDto> h, CancellationToken ct) => h.Run(new GetRouteQuery(), ct));

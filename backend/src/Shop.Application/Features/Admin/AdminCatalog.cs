@@ -396,11 +396,14 @@ public sealed record WarehouseDto(Guid Id, string Name, string? Address);
 
 public sealed record ListWarehousesQuery;
 
-public sealed class ListWarehousesHandler(IAppDbContext db) : IHandler<ListWarehousesQuery, IReadOnlyList<WarehouseDto>>
+public sealed class ListWarehousesHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListWarehousesQuery, IReadOnlyList<WarehouseDto>>
 {
     public async Task<Result<IReadOnlyList<WarehouseDto>>> Handle(ListWarehousesQuery q, CancellationToken ct)
     {
-        var list = await db.Warehouses.AsNoTracking().Where(w => w.IsActive).OrderBy(w => w.Name)
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        var warehouses = db.Warehouses.AsNoTracking().Where(w => w.IsActive);
+        if (scope.Warehouses.Count > 0) warehouses = warehouses.Where(w => scope.Warehouses.Contains(w.Id));
+        var list = await warehouses.OrderBy(w => w.Name)
             .Select(w => new WarehouseDto(w.Id, w.Name, w.Address)).ToListAsync(ct);
         return Result<IReadOnlyList<WarehouseDto>>.Success(list);
     }

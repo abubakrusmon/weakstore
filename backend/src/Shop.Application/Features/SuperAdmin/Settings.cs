@@ -39,7 +39,8 @@ public sealed class GetSettingsHandler(IAppDbContext db, IOptions<PaymentOptions
 /// <summary>Меняет только перечисленные ключи. Все значения передаются строками, числа — с точкой.</summary>
 public sealed record UpdateSettingsCommand(IReadOnlyDictionary<string, string> Values);
 
-public sealed class UpdateSettingsHandler(IAppDbContext db, ICurrentUser current, IAuditLogger audit, IOptions<PaymentOptions> payments)
+public sealed class UpdateSettingsHandler(IAppDbContext db, ICurrentUser current, IAuditLogger audit, IOptions<PaymentOptions> payments,
+    IMaintenanceMode maintenance)
     : IHandler<UpdateSettingsCommand, IReadOnlyList<SettingDto>>
 {
     public async Task<Result<IReadOnlyList<SettingDto>>> Handle(UpdateSettingsCommand c, CancellationToken ct)
@@ -64,6 +65,7 @@ public sealed class UpdateSettingsHandler(IAppDbContext db, ICurrentUser current
         foreach (var (key, value) in cleaned) await SettingsWriter.SetAsync(db, key, value, current.UserId, ct);
         audit.Log("superadmin.update_settings", "AppSetting", "store", after: cleaned);
         await db.SaveChangesAsync(ct);
+        maintenance.Invalidate();
         return Result<IReadOnlyList<SettingDto>>.Success(await SettingsView.LoadAsync(db, payments.Value, ct));
     }
 }

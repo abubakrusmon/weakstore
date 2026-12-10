@@ -6,6 +6,9 @@ appsettings.Local.json
 *.pem
 *.pfx
 
+# Резервные копии базы
+**/backups/
+
 # Загруженные файлы (аватары, фото товаров)
 **/App_Data/
 **/Storage/

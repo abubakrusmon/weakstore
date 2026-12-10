@@ -83,10 +83,14 @@ internal sealed class StockOps(IAppDbContext db, ICurrentUser current, IPermissi
 
 public sealed record SaveWarehouseCommand(Guid? Id, string Name, string? Address);
 
-public sealed class SaveWarehouseHandler(IAppDbContext db, IAuditLogger audit) : IHandler<SaveWarehouseCommand, WarehouseDto>
+public sealed class SaveWarehouseHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions)
+    : IHandler<SaveWarehouseCommand, WarehouseDto>
 {
     public async Task<Result<WarehouseDto>> Handle(SaveWarehouseCommand c, CancellationToken ct)
     {
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        // Новый склад не входит ни в чью область, поэтому ограниченный админ создавать склады не может.
+        if (scope.Warehouses.Count > 0 && (c.Id is not { } target || !scope.AllowsWarehouse(target))) return AdminScope.ForeignWarehouse;
         try
         {
             var name = (c.Name ?? "").Trim();
@@ -115,10 +119,12 @@ public sealed class SaveWarehouseHandler(IAppDbContext db, IAuditLogger audit) :
 public sealed record DeactivateWarehouseCommand(Guid Id);
 
 /// <summary>Склад отключается, только когда на нём ничего не осталось: иначе товар «пропадёт» из учёта.</summary>
-public sealed class DeactivateWarehouseHandler(IAppDbContext db, IAuditLogger audit) : IHandler<DeactivateWarehouseCommand, Unit>
+public sealed class DeactivateWarehouseHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions)
+    : IHandler<DeactivateWarehouseCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(DeactivateWarehouseCommand c, CancellationToken ct)
     {
+        if (!(await AdminScope.GetAsync(permissions, current, ct)).AllowsWarehouse(c.Id)) return AdminScope.ForeignWarehouse;
         var w = await db.Warehouses.FirstOrDefaultAsync(x => x.Id == c.Id, ct);
         if (w is null) return Errors.NotFound("Склад не найден.");
         if (await db.Stocks.AnyAsync(s => s.WarehouseId == c.Id && (s.Quantity > 0 || s.Reserved > 0), ct))
@@ -304,7 +310,7 @@ public sealed record StockRowDto(Guid VariantId, string Sku, string ProductName,
 
 public sealed record ListStocksQuery(Guid? WarehouseId, bool OnlyLow = false, string? Search = null, int Page = 1, int PageSize = 50);
 
-public sealed class ListStocksHandler(IAppDbContext db) : IHandler<ListStocksQuery, PagedResult<StockRowDto>>
+public sealed class ListStocksHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListStocksQuery, PagedResult<StockRowDto>>
 {
     public async Task<Result<PagedResult<StockRowDto>>> Handle(ListStocksQuery q, CancellationToken ct)
     {
@@ -315,6 +321,9 @@ public sealed class ListStocksHandler(IAppDbContext db) : IHandler<ListStocksQue
                     join p in db.Products.AsNoTracking() on v.ProductId equals p.Id
                     join w in db.Warehouses.AsNoTracking() on s.WarehouseId equals w.Id
                     select new { s, v, p, w };
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (scope.Warehouses.Count > 0) query = query.Where(x => scope.Warehouses.Contains(x.s.WarehouseId));
+        if (scope.Categories.Count > 0) query = query.Where(x => scope.Categories.Contains(x.p.CategoryId));
         if (q.WarehouseId is { } wid) query = query.Where(x => x.s.WarehouseId == wid);
         if (q.OnlyLow) query = query.Where(x => x.s.LowStockThreshold > 0 && x.s.Quantity - x.s.Reserved <= x.s.LowStockThreshold);
         if (!string.IsNullOrWhiteSpace(q.Search))
@@ -354,13 +363,15 @@ public sealed record MovementDto(Guid Id, Guid VariantId, string Sku, Guid Wareh
 
 public sealed record ListMovementsQuery(Guid? VariantId, Guid? WarehouseId, MovementType? Type, DateTime? From, DateTime? To, int Page = 1, int PageSize = 50);
 
-public sealed class ListMovementsHandler(IAppDbContext db) : IHandler<ListMovementsQuery, PagedResult<MovementDto>>
+public sealed class ListMovementsHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListMovementsQuery, PagedResult<MovementDto>>
 {
     public async Task<Result<PagedResult<MovementDto>>> Handle(ListMovementsQuery q, CancellationToken ct)
     {
         var page = Math.Max(1, q.Page);
         var size = Math.Clamp(q.PageSize, 1, 200);
         var query = db.StockMovements.AsNoTracking().AsQueryable();
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (scope.Warehouses.Count > 0) query = query.Where(m => scope.Warehouses.Contains(m.WarehouseId));
         if (q.VariantId is { } v) query = query.Where(m => m.VariantId == v);
         if (q.WarehouseId is { } w) query = query.Where(m => m.WarehouseId == w);
         if (q.Type is { } t) query = query.Where(m => m.Type == t);
@@ -382,13 +393,15 @@ public sealed record SerialDto(Guid Id, Guid VariantId, Guid WarehouseId, string
 
 public sealed record ListSerialsQuery(Guid? VariantId, Guid? WarehouseId, SerialStatus? Status, string? Search, int Page = 1, int PageSize = 50);
 
-public sealed class ListSerialsHandler(IAppDbContext db) : IHandler<ListSerialsQuery, PagedResult<SerialDto>>
+public sealed class ListSerialsHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListSerialsQuery, PagedResult<SerialDto>>
 {
     public async Task<Result<PagedResult<SerialDto>>> Handle(ListSerialsQuery q, CancellationToken ct)
     {
         var page = Math.Max(1, q.Page);
         var size = Math.Clamp(q.PageSize, 1, 200);
         var query = db.SerialUnits.AsNoTracking().AsQueryable();
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (scope.Warehouses.Count > 0) query = query.Where(s => scope.Warehouses.Contains(s.WarehouseId));
         if (q.VariantId is { } v) query = query.Where(s => s.VariantId == v);
         if (q.WarehouseId is { } w) query = query.Where(s => s.WarehouseId == w);
         if (q.Status is { } st) query = query.Where(s => s.Status == st);
@@ -406,13 +419,14 @@ public sealed class ListSerialsHandler(IAppDbContext db) : IHandler<ListSerialsQ
 
 public sealed record FindSerialQuery(string Number);
 
-public sealed class FindSerialHandler(IAppDbContext db) : IHandler<FindSerialQuery, SerialDto>
+public sealed class FindSerialHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<FindSerialQuery, SerialDto>
 {
     public async Task<Result<SerialDto>> Handle(FindSerialQuery q, CancellationToken ct)
     {
         var n = SerialUnit.Normalize(q.Number);
         var s = await db.SerialUnits.AsNoTracking().FirstOrDefaultAsync(x => x.Number == n, ct);
-        return s is null ? Errors.NotFound("Номер не найден в учёте.")
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        return s is null || !scope.AllowsWarehouse(s.WarehouseId) ? Errors.NotFound("Номер не найден в учёте.")
             : new SerialDto(s.Id, s.VariantId, s.WarehouseId, s.Number, s.Status, s.OrderId, s.CreatedAt);
     }
 }
@@ -420,7 +434,7 @@ public sealed class FindSerialHandler(IAppDbContext db) : IHandler<FindSerialQue
 public sealed record AssignSerialsCommand(Guid OrderId, Guid OrderItemId, IReadOnlyList<string> Serials);
 
 /// <summary>Закрепляет за позицией заказа конкретные номера (кладовщик собирает заказ): номера уходят в резерв.</summary>
-public sealed class AssignSerialsHandler(IAppDbContext db, IAuditLogger audit) : IHandler<AssignSerialsCommand, IReadOnlyList<SerialDto>>
+public sealed class AssignSerialsHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<AssignSerialsCommand, IReadOnlyList<SerialDto>>
 {
     public async Task<Result<IReadOnlyList<SerialDto>>> Handle(AssignSerialsCommand c, CancellationToken ct)
     {
@@ -428,6 +442,9 @@ public sealed class AssignSerialsHandler(IAppDbContext db, IAuditLogger audit) :
         if (order is null) return Errors.NotFound("Заказ не найден.");
         var item = order.Items.FirstOrDefault(i => i.Id == c.OrderItemId);
         if (item is null) return Errors.NotFound("Позиция заказа не найдена.");
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (!scope.AllowsZone(order.DeliveryZoneId) && order.DeliveryZoneId is not null) return AdminScope.ForeignZone;
+        if (item.WarehouseId is { } reservedAt && !scope.AllowsWarehouse(reservedAt)) return AdminScope.ForeignWarehouse;
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Returned or OrderStatus.Delivered or OrderStatus.PartiallyDelivered)
             return Errors.Conflict("Заказ уже закрыт: номера закрепить нельзя.", "order_closed");
 
@@ -454,7 +471,7 @@ public sealed class AssignSerialsHandler(IAppDbContext db, IAuditLogger audit) :
 
 public sealed record UnassignSerialsCommand(Guid OrderId, IReadOnlyList<string> Serials);
 
-public sealed class UnassignSerialsHandler(IAppDbContext db, IAuditLogger audit) : IHandler<UnassignSerialsCommand, Unit>
+public sealed class UnassignSerialsHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<UnassignSerialsCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(UnassignSerialsCommand c, CancellationToken ct)
     {
@@ -462,6 +479,8 @@ public sealed class UnassignSerialsHandler(IAppDbContext db, IAuditLogger audit)
         if (error is not null) return error;
         var units = await db.SerialUnits.Where(u => u.OrderId == c.OrderId && serials!.Contains(u.Number)).ToListAsync(ct);
         if (units.Count != serials!.Count) return Errors.NotFound("Часть номеров не закреплена за этим заказом.");
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (units.Any(u => !scope.AllowsWarehouse(u.WarehouseId))) return AdminScope.ForeignWarehouse;
         if (units.Any(u => u.Status == SerialStatus.Sold)) return Errors.Conflict("Номер уже продан, снять закрепление нельзя.", "serial_sold");
         foreach (var u in units) u.Release();
         audit.Log("serial.unassign", "Order", c.OrderId.ToString(), after: new { Serials = serials });

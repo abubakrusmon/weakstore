@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Shop.Application.Common;
 using Shop.Application.Features.Notifications;
@@ -52,6 +53,12 @@ public static partial class StoreExtraEndpoints
             h.Run(new GetNotificationSettingsQuery(), ct));
         customer.MapPut("/notification-settings", (SettingsBody b, IHandler<SetNotificationSettingsCommand, NotificationSettingsDto> h, CancellationToken ct) =>
             h.Run(new SetNotificationSettingsCommand(b.MarketingConsent), ct));
+
+        // ---- Web Push: подписка своего браузера (любой вошедший пользователь) ----
+        var push = app.MapGroup("/api/me/push-subscriptions").WithTags("Me").RequireAuthorization(Policies.Authenticated);
+        push.MapGet("/key", (IWebPushKeys keys) => Results.Ok(new { publicKey = keys.PublicKey }));
+        push.MapPost("", (SubscribePushCommand c, IHandler<SubscribePushCommand, Unit> h, CancellationToken ct) => h.Run(c, ct));
+        push.MapDelete("", ([FromBody] UnsubscribePushCommand c, IHandler<UnsubscribePushCommand, Unit> h, CancellationToken ct) => h.Run(c, ct));
 
         // Картинки открыты без токена: тег <img> не умеет его передавать, а имя файла — случайный Guid.
         app.MapGet("/api/media/products/{file}", (string file, IConfiguration config, IWebHostEnvironment env, HttpContext http) =>

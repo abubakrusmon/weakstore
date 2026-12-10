@@ -93,7 +93,8 @@ public sealed class DashboardHandler(IAppDbContext db, IPermissionService permis
                                  join u in db.Users.AsNoTracking() on c.Id equals u.Id
                                  where u.DeletedAt == null && c.Status != CourierStatus.OffShift
                                  orderby u.Name
-                                 select new { c.Id, u.Name, c.Status }).ToListAsync(ct);
+                                 select new { c.Id, u.Name, c.Status, c.ZoneIds }).ToListAsync(ct);
+            if (zones.Count > 0) onShift = onShift.Where(c => c.ZoneIds.Count == 0 || c.ZoneIds.Any(zones.Contains)).ToList();
             var active = await db.Orders.AsNoTracking()
                 .Where(o => o.CourierId != null && (o.Status == OrderStatus.AssignedToCourier || o.Status == OrderStatus.PickedUp || o.Status == OrderStatus.OnTheWay))
                 .Select(o => o.CourierId!.Value).ToListAsync(ct);

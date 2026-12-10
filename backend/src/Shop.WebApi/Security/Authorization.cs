@@ -36,7 +36,7 @@ public sealed class AreaHandler(IPermissionService permissions, IHttpContextAcce
         if (!Guid.TryParse(context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)) return;
         var snapshot = await permissions.GetAsync(userId);
         if (snapshot is null || !snapshot.CanSignIn || !requirement.Types.Contains(snapshot.Type)) return;
-        if (!IpAllowed(snapshot, http)) return;
+        if (!RestrictionsAllow(snapshot, http)) return;
         if (!TwoFactorSatisfied(context.User, snapshot, auth.Value)) return;
         context.Succeed(requirement);
     }
@@ -47,9 +47,13 @@ public sealed class AreaHandler(IPermissionService permissions, IHttpContextAcce
         || snapshot.Type is not (UserType.Admin or UserType.SuperAdmin)
         || user.FindFirst("tfa")?.Value == "1";
 
-    internal static bool IpAllowed(PermissionSnapshot snapshot, IHttpContextAccessor http) =>
-        snapshot.IsSuperAdmin || snapshot.Restriction is null ||
-        snapshot.Restriction.IsIpAllowed(http.HttpContext?.Connection.RemoteIpAddress?.ToString());
+    /// <summary>IP, часы работы и срок доступа проверяются на каждом запросе, а не только при входе.</summary>
+    internal static bool RestrictionsAllow(PermissionSnapshot snapshot, IHttpContextAccessor http)
+    {
+        if (snapshot.IsSuperAdmin || snapshot.Restriction is not { } r) return true;
+        var now = DateTime.UtcNow;
+        return !r.IsExpired(now) && r.IsHourAllowed(now) && r.IsIpAllowed(http.HttpContext?.Connection.RemoteIpAddress?.ToString());
+    }
 }
 
 public sealed class PermissionHandler(IPermissionService permissions, IHttpContextAccessor http, IOptions<AuthOptions> auth) : AuthorizationHandler<PermissionRequirement>
@@ -60,7 +64,7 @@ public sealed class PermissionHandler(IPermissionService permissions, IHttpConte
         var snapshot = await permissions.GetAsync(userId);
         if (snapshot is null || !snapshot.CanSignIn) return;
         if (snapshot.Type is not (UserType.Admin or UserType.SuperAdmin)) return;
-        if (!AreaHandler.IpAllowed(snapshot, http)) return;
+        if (!AreaHandler.RestrictionsAllow(snapshot, http)) return;
         if (!AreaHandler.TwoFactorSatisfied(context.User, snapshot, auth.Value)) return;
         if (snapshot.Has(requirement.Code)) context.Succeed(requirement);
     }

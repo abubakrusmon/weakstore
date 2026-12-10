@@ -14,15 +14,16 @@ namespace Shop.Application.Features.Couriers;
 
 public sealed record CourierAdminDto(
     Guid Id, string Name, string? Phone, string? Email, bool IsBlocked, TransportType Transport, CourierStatus Status,
-    IReadOnlyList<Guid> ZoneIds, double? Lat, double? Lng, DateTime? LocationUpdatedAt, decimal Rating)
+    IReadOnlyList<Guid> ZoneIds, double? Lat, double? Lng, DateTime? LocationUpdatedAt, decimal Rating,
+    double? LocationAccuracy, bool LocationSuspicious)
 {
     public static CourierAdminDto From(User u, Courier c) => new(u.Id, u.Name, u.Phone, u.Email, u.IsBlocked, c.Transport, c.Status,
-        c.ZoneIds, c.CurrentLat, c.CurrentLng, c.LocationUpdatedAt, c.Rating);
+        c.ZoneIds, c.CurrentLat, c.CurrentLng, c.LocationUpdatedAt, c.Rating, c.LocationAccuracy, c.LocationSuspicious);
 }
 
 public sealed record ListCouriersQuery;
 
-public sealed class ListCouriersHandler(IAppDbContext db) : IHandler<ListCouriersQuery, IReadOnlyList<CourierAdminDto>>
+public sealed class ListCouriersHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListCouriersQuery, IReadOnlyList<CourierAdminDto>>
 {
     public async Task<Result<IReadOnlyList<CourierAdminDto>>> Handle(ListCouriersQuery q, CancellationToken ct)
     {
@@ -31,18 +32,23 @@ public sealed class ListCouriersHandler(IAppDbContext db) : IHandler<ListCourier
                           where u.DeletedAt == null
                           orderby u.Name
                           select new { c, u }).ToListAsync(ct);
-        return Result<IReadOnlyList<CourierAdminDto>>.Success(rows.Select(r => CourierAdminDto.From(r.u, r.c)).ToList());
+        var zones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        return Result<IReadOnlyList<CourierAdminDto>>.Success(rows.Where(r => CourierScope.CanSee(zones, r.c))
+            .Select(r => CourierAdminDto.From(r.u, r.c)).ToList());
     }
 }
 
 public sealed record CreateCourierCommand(string Name, string Phone, string? Email, TransportType Transport, IReadOnlyList<Guid>? ZoneIds);
 public sealed record CreatedCourierDto(CourierAdminDto Courier, string TemporaryPassword);
 
-public sealed class CreateCourierHandler(IAppDbContext db, ICurrentUser current, IPasswordHasher hasher, IAuditLogger audit)
+public sealed class CreateCourierHandler(IAppDbContext db, ICurrentUser current, IPasswordHasher hasher, IAuditLogger audit,
+    IPermissionService permissions)
     : IHandler<CreateCourierCommand, CreatedCourierDto>
 {
     public async Task<Result<CreatedCourierDto>> Handle(CreateCourierCommand c, CancellationToken ct)
     {
+        var adminZones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        if (!CourierScope.CanManage(adminZones, new Courier { ZoneIds = c.ZoneIds?.ToList() ?? [] })) return CourierScope.OutOfZone;
         if (string.IsNullOrWhiteSpace(c.Phone)) return Errors.Validation("Укажите телефон курьера.");
         var phone = PhoneNormalizer.Normalize(c.Phone);
         if (phone is null) return Errors.Validation("Некорректный номер телефона.");
@@ -65,13 +71,17 @@ public sealed class CreateCourierHandler(IAppDbContext db, ICurrentUser current,
 
 public sealed record UpdateCourierCommand(Guid Id, string Name, string Phone, string? Email, TransportType Transport, IReadOnlyList<Guid>? ZoneIds);
 
-public sealed class UpdateCourierHandler(IAppDbContext db, IAuditLogger audit) : IHandler<UpdateCourierCommand, CourierAdminDto>
+public sealed class UpdateCourierHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<UpdateCourierCommand, CourierAdminDto>
 {
     public async Task<Result<CourierAdminDto>> Handle(UpdateCourierCommand c, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == c.Id && u.Type == UserType.Courier && u.DeletedAt == null, ct);
         var courier = await db.Couriers.FirstOrDefaultAsync(x => x.Id == c.Id, ct);
         if (user is null || courier is null) return Errors.NotFound("Курьер не найден.");
+        var adminZones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        // Нельзя ни трогать чужого курьера, ни увести своего в чужую зону.
+        if (!CourierScope.CanManage(adminZones, courier) || !CourierScope.CanManage(adminZones, new Courier { ZoneIds = c.ZoneIds?.ToList() ?? [] }))
+            return CourierScope.OutOfZone;
 
         var phone = PhoneNormalizer.Normalize(c.Phone);
         if (phone is null) return Errors.Validation("Некорректный номер телефона.");
@@ -92,12 +102,15 @@ public sealed class UpdateCourierHandler(IAppDbContext db, IAuditLogger audit) :
 
 public sealed record BlockCourierCommand(Guid Id, bool Block);
 
-public sealed class BlockCourierHandler(IAppDbContext db, IPermissionService permissions, IAuditLogger audit) : IHandler<BlockCourierCommand, Unit>
+public sealed class BlockCourierHandler(IAppDbContext db, IPermissionService permissions, IAuditLogger audit, ICurrentUser current) : IHandler<BlockCourierCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(BlockCourierCommand c, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == c.Id && u.Type == UserType.Courier && u.DeletedAt == null, ct);
         if (user is null) return Errors.NotFound("Курьер не найден.");
+        var profile = await db.Couriers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.Id, ct);
+        var adminZones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        if (!CourierScope.CanManage(adminZones, profile ?? new Courier())) return CourierScope.OutOfZone;
 
         if (c.Block)
         {
@@ -123,7 +136,8 @@ public sealed class BlockCourierHandler(IAppDbContext db, IPermissionService per
 public sealed record DispatchOrderDto(Guid Id, long Number, OrderStatus Status, string? AddressText, double? Lat, double? Lng,
     DateTime? DueAt, DateTime? AcceptedAt, Guid? ZoneId, decimal Total);
 public sealed record LiveCourierDto(Guid Id, string Name, string? Phone, TransportType Transport, CourierStatus Status,
-    double? Lat, double? Lng, DateTime? LocationUpdatedAt, IReadOnlyList<DispatchOrderDto> Orders);
+    double? Lat, double? Lng, DateTime? LocationUpdatedAt, IReadOnlyList<DispatchOrderDto> Orders,
+    double? LocationAccuracy, bool LocationSuspicious);
 public sealed record LiveDispatchDto(IReadOnlyList<LiveCourierDto> Couriers, IReadOnlyList<DispatchOrderDto> Unassigned);
 
 public sealed record LiveCouriersQuery;
@@ -140,6 +154,7 @@ public sealed class LiveCouriersHandler(IAppDbContext db, IPermissionService per
                               where u.DeletedAt == null && !u.IsBlocked && c.Status != CourierStatus.OffShift
                               orderby u.Name
                               select new { c, u }).ToListAsync(ct);
+        couriers = couriers.Where(x => CourierScope.CanSee(zones, x.c)).ToList();
 
         var query = db.Orders.AsNoTracking().Where(o => o.DeliveryType == DeliveryType.Courier
             && (o.Status == OrderStatus.ReadyForDelivery || CourierRules.InProgress.Contains(o.Status)));
@@ -152,8 +167,36 @@ public sealed class LiveCouriersHandler(IAppDbContext db, IPermissionService per
         return new LiveDispatchDto(
             couriers.Select(x => new LiveCourierDto(x.c.Id, x.u.Name, mask ? PersonalData.MaskPhone(x.u.Phone) : x.u.Phone,
                 x.c.Transport, x.c.Status, x.c.CurrentLat, x.c.CurrentLng, x.c.LocationUpdatedAt,
-                orders.Where(o => o.CourierId == x.c.Id && o.Status != OrderStatus.ReadyForDelivery).Select(Map).ToList())).ToList(),
+                orders.Where(o => o.CourierId == x.c.Id && o.Status != OrderStatus.ReadyForDelivery).Select(Map).ToList(),
+                x.c.LocationAccuracy, x.c.LocationSuspicious)).ToList(),
             orders.Where(o => o.Status == OrderStatus.ReadyForDelivery).Select(Map).ToList());
+    }
+}
+
+// ---------- История геопозиции ----------
+
+public sealed record CourierLocationDto(double Lat, double Lng, double? Accuracy, DateTime At, bool Suspicious, string? Reason);
+
+public sealed record CourierLocationsQuery(Guid Id, DateTime? From, DateTime? To, bool OnlySuspicious);
+
+/// <summary>Точки за период (по умолчанию за последние сутки), новые сверху, не больше 1000.</summary>
+public sealed class CourierLocationsHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions)
+    : IHandler<CourierLocationsQuery, IReadOnlyList<CourierLocationDto>>
+{
+    public async Task<Result<IReadOnlyList<CourierLocationDto>>> Handle(CourierLocationsQuery q, CancellationToken ct)
+    {
+        var courier = await db.Couriers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == q.Id, ct);
+        if (courier is null) return Errors.NotFound("Курьер не найден.");
+        if (!CourierScope.CanSee((await AdminScope.GetAsync(permissions, current, ct)).Zones, courier)) return CourierScope.OutOfZone;
+
+        var to = q.To ?? DateTime.UtcNow;
+        var from = q.From ?? to.AddDays(-1);
+        if (to < from) return Errors.Validation("Конец периода раньше начала.", "bad_range");
+        var query = db.CourierLocations.AsNoTracking().Where(p => p.CourierId == q.Id && p.At >= from && p.At <= to);
+        if (q.OnlySuspicious) query = query.Where(p => p.IsSuspicious);
+        var rows = await query.OrderByDescending(p => p.At).Take(1000)
+            .Select(p => new CourierLocationDto(p.Lat, p.Lng, p.AccuracyMeters, p.At, p.IsSuspicious, p.Reason)).ToListAsync(ct);
+        return Result<IReadOnlyList<CourierLocationDto>>.Success(rows);
     }
 }
 
@@ -197,12 +240,13 @@ internal static class SettingsWriter
 
 public sealed record AdminCourierStatsQuery(Guid Id, DateTime? From, DateTime? To);
 
-public sealed class AdminCourierStatsHandler(IAppDbContext db) : IHandler<AdminCourierStatsQuery, CourierStatsDto>
+public sealed class AdminCourierStatsHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<AdminCourierStatsQuery, CourierStatsDto>
 {
     public async Task<Result<CourierStatsDto>> Handle(AdminCourierStatsQuery q, CancellationToken ct)
     {
         var courier = await db.Couriers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == q.Id, ct);
         if (courier is null) return Errors.NotFound("Курьер не найден.");
+        if (!CourierScope.CanManage((await AdminScope.GetAsync(permissions, current, ct)).Zones, courier)) return CourierScope.OutOfZone;
         return await CourierStatistics.BuildAsync(db, courier, q.From, q.To, ct);
     }
 }
@@ -211,11 +255,13 @@ public sealed record CashHandoverCommand(Guid CourierId, decimal Amount);
 public sealed record CashHandoverDto(decimal Accepted, decimal CashToHandOver);
 
 /// <summary>Приём наличных у курьера: сумма гасит долги по сменам, начиная с самой старой.</summary>
-public sealed class CashHandoverHandler(IAppDbContext db, IAuditLogger audit) : IHandler<CashHandoverCommand, CashHandoverDto>
+public sealed class CashHandoverHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<CashHandoverCommand, CashHandoverDto>
 {
     public async Task<Result<CashHandoverDto>> Handle(CashHandoverCommand c, CancellationToken ct)
     {
-        if (!await db.Couriers.AnyAsync(x => x.Id == c.CourierId, ct)) return Errors.NotFound("Курьер не найден.");
+        var courier = await db.Couriers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.CourierId, ct);
+        if (courier is null) return Errors.NotFound("Курьер не найден.");
+        if (!CourierScope.CanManage((await AdminScope.GetAsync(permissions, current, ct)).Zones, courier)) return CourierScope.OutOfZone;
         var amount = Math.Round(c.Amount, 2);
         if (amount <= 0) return Errors.Validation("Сумма должна быть больше нуля.");
 

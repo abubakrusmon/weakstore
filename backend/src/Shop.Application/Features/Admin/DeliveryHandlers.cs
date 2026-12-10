@@ -14,11 +14,14 @@ public sealed record ZoneDto(Guid Id, string Name, decimal Price, decimal? FreeF
 
 public sealed record ListZonesQuery;
 
-public sealed class ListZonesHandler(IAppDbContext db) : IHandler<ListZonesQuery, IReadOnlyList<ZoneDto>>
+public sealed class ListZonesHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<ListZonesQuery, IReadOnlyList<ZoneDto>>
 {
     public async Task<Result<IReadOnlyList<ZoneDto>>> Handle(ListZonesQuery q, CancellationToken ct)
     {
-        var list = await db.DeliveryZones.AsNoTracking().OrderBy(z => z.Name).ToListAsync(ct);
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        var zones = db.DeliveryZones.AsNoTracking();
+        if (scope.Zones.Count > 0) zones = zones.Where(z => scope.Zones.Contains(z.Id));
+        var list = await zones.OrderBy(z => z.Name).ToListAsync(ct);
         return Result<IReadOnlyList<ZoneDto>>.Success(list.Select(ZoneDto.From).ToList());
     }
 }
@@ -26,10 +29,12 @@ public sealed class ListZonesHandler(IAppDbContext db) : IHandler<ListZonesQuery
 public sealed record CreateZoneCommand(string Name, decimal Price, decimal? FreeFrom, decimal MinOrderAmount, string? PolygonGeoJson,
     IReadOnlyList<string>? Districts = null, bool ExpressEnabled = false);
 
-public sealed class CreateZoneHandler(IAppDbContext db, IAuditLogger audit) : IHandler<CreateZoneCommand, ZoneDto>
+public sealed class CreateZoneHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<CreateZoneCommand, ZoneDto>
 {
     public async Task<Result<ZoneDto>> Handle(CreateZoneCommand c, CancellationToken ct)
     {
+        // Новая зона не входит ни в чью область.
+        if ((await AdminScope.GetAsync(permissions, current, ct)).Zones.Count > 0) return AdminScope.ForeignZone;
         if (c.Price < 0 || c.MinOrderAmount < 0) return Errors.Validation("Цена и минимальная сумма не могут быть отрицательными.");
         try
         {
@@ -51,10 +56,11 @@ public sealed record GenerateSlotsCommand(Guid ZoneId, DateOnly FromDate, DateOn
 
 public sealed record GeneratedSlotsDto(int Created, int Skipped);
 
-public sealed class GenerateSlotsHandler(IAppDbContext db, IAuditLogger audit) : IHandler<GenerateSlotsCommand, GeneratedSlotsDto>
+public sealed class GenerateSlotsHandler(IAppDbContext db, IAuditLogger audit, ICurrentUser current, IPermissionService permissions) : IHandler<GenerateSlotsCommand, GeneratedSlotsDto>
 {
     public async Task<Result<GeneratedSlotsDto>> Handle(GenerateSlotsCommand c, CancellationToken ct)
     {
+        if (!(await AdminScope.GetAsync(permissions, current, ct)).AllowsZone(c.ZoneId)) return AdminScope.ForeignZone;
         if (!await db.DeliveryZones.AnyAsync(z => z.Id == c.ZoneId, ct)) return Errors.NotFound("Зона не найдена.");
         if (c.ToDate < c.FromDate) return Errors.Validation("Конечная дата раньше начальной.");
         if (c.ToDate.DayNumber - c.FromDate.DayNumber > 62) return Errors.Validation("Можно создать слоты не более чем на 2 месяца за раз.");

@@ -36,7 +36,7 @@ public class AdminAccessTests(ApiFactory factory)
             if (type == UserType.Admin && AnyAdmin.Contains($"{method} {pattern}")) continue;
             var request = new HttpRequestMessage(new HttpMethod(method), url);
             // Загрузка фото принимает только multipart: на другой тип маршрутизация отвечает 415 ещё до проверки прав.
-            if (pattern.EndsWith("/images") && method == "POST") request.Content = new MultipartFormDataContent { { new ByteArrayContent([1]), "file", "a.png" } };
+            if ((pattern.EndsWith("/images") || pattern.EndsWith("/import")) && method == "POST") request.Content = new MultipartFormDataContent { { new ByteArrayContent([1]), "file", "a.png" } };
             else if (method is "POST" or "PUT") request.Content = JsonContent.Create(new { });
             var response = await client.SendAsync(request);
             if (response.StatusCode != HttpStatusCode.Forbidden) open.Add($"{method} {pattern} → {(int)response.StatusCode}");

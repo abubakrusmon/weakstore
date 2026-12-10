@@ -255,14 +255,14 @@ public class InventoryTests
     public async Task Warehouse_save_and_deactivate_rules()
     {
         using var c = new Ctx();
-        var save = new SaveWarehouseHandler(c.Db, c.Audit);
+        var save = new SaveWarehouseHandler(c.Db, c.Audit, c.E.Current, c.Perm);
         var created = await save.Handle(new SaveWarehouseCommand(null, "Северный", "СПб"), default);
         Assert.True(created.IsSuccess);
         Assert.Equal(ErrorType.Conflict, (await save.Handle(new SaveWarehouseCommand(null, "северный", null), default)).Error!.Type);
         Assert.False((await save.Handle(new SaveWarehouseCommand(null, " ", null), default)).IsSuccess);
 
         await c.Recv(2);
-        var off = new DeactivateWarehouseHandler(c.Db, c.Audit);
+        var off = new DeactivateWarehouseHandler(c.Db, c.Audit, c.E.Current, c.Perm);
         Assert.Equal("warehouse_not_empty", (await off.Handle(new DeactivateWarehouseCommand(c.Main.Id), default)).Error!.Code);
         Assert.True((await off.Handle(new DeactivateWarehouseCommand(created.Value!.Id), default)).IsSuccess);
         // отключённый склад не принимает товар
@@ -277,7 +277,7 @@ public class InventoryTests
     {
         using var c = new Ctx();
         await c.Recv(10);
-        var list = new ListStocksHandler(c.Db);
+        var list = new ListStocksHandler(c.Db, c.E.Current, c.Perm);
         Assert.Empty((await list.Handle(new ListStocksQuery(null, true, null), default)).Value!.Items);
 
         var set = new SetLowStockThresholdHandler(c.Db, c.E.Current, c.Perm, c.Audit);
@@ -301,7 +301,7 @@ public class InventoryTests
         await c.Recv(10);
         await c.WriteOff.Handle(new WriteOffStockCommand(c.Variant.Id, c.Main.Id, 1, null, "брак"), default);
         await c.WriteOff.Handle(new WriteOffStockCommand(c.Variant.Id, c.Main.Id, 1, null, "брак"), default);
-        var h = new ListMovementsHandler(c.Db);
+        var h = new ListMovementsHandler(c.Db, c.E.Current, c.Perm);
         var all = (await h.Handle(new ListMovementsQuery(c.Variant.Id, null, null, null, null), default)).Value!;
         Assert.Equal(3, all.Total);
         var writeoffs = (await h.Handle(new ListMovementsQuery(null, null, MovementType.WriteOff, null, null), default)).Value!;
@@ -329,7 +329,7 @@ public class InventoryTests
         using var c = new Ctx();
         await c.Recv(0, Imei1, Imei2);
         var (order, item) = await OrderWith(c, 1);
-        var assign = new AssignSerialsHandler(c.Db, c.Audit);
+        var assign = new AssignSerialsHandler(c.Db, c.Audit, c.E.Current, c.Perm);
 
         var ok = await assign.Handle(new AssignSerialsCommand(order.Id, item.Id, [Imei1]), default);
         Assert.True(ok.IsSuccess, ok.Error?.Message);
@@ -339,7 +339,7 @@ public class InventoryTests
         Assert.Equal("too_many_serials", (await assign.Handle(new AssignSerialsCommand(order.Id, item.Id, [Imei2]), default)).Error!.Code);
         Assert.False((await assign.Handle(new AssignSerialsCommand(order.Id, item.Id, ["SN-NOPE1"]), default)).IsSuccess);
 
-        var un = new UnassignSerialsHandler(c.Db, c.Audit);
+        var un = new UnassignSerialsHandler(c.Db, c.Audit, c.E.Current, c.Perm);
         Assert.True((await un.Handle(new UnassignSerialsCommand(order.Id, [Imei1]), default)).IsSuccess);
         Assert.Equal(SerialStatus.InStock, c.Db.SerialUnits.Single(u => u.Number == Imei1).Status);
     }
@@ -350,7 +350,7 @@ public class InventoryTests
         using var c = new Ctx();
         await c.Recv(0, Imei1, Imei2);
         var (order, item) = await OrderWith(c, 1);
-        await new AssignSerialsHandler(c.Db, c.Audit).Handle(new AssignSerialsCommand(order.Id, item.Id, [Imei1]), default);
+        await new AssignSerialsHandler(c.Db, c.Audit, c.E.Current, c.Perm).Handle(new AssignSerialsCommand(order.Id, item.Id, [Imei1]), default);
 
         var svc = new OrderStatusService(c.Db, new PaymentService(c.Db, new FakeProvider(), Microsoft.Extensions.Options.Options.Create(new PaymentOptions())));
         var r = await svc.ApplyAsync(order, OrderStatus.Delivered, c.AdminId, null, true, default);
@@ -363,7 +363,7 @@ public class InventoryTests
 
         // второй заказ отменяют — номер снова свободен
         var (order2, item2) = await OrderWith(c, 1);
-        await new AssignSerialsHandler(c.Db, c.Audit).Handle(new AssignSerialsCommand(order2.Id, item2.Id, [Imei2]), default);
+        await new AssignSerialsHandler(c.Db, c.Audit, c.E.Current, c.Perm).Handle(new AssignSerialsCommand(order2.Id, item2.Id, [Imei2]), default);
         await svc.ApplyAsync(order2, OrderStatus.Cancelled, c.AdminId, null, true, default);
         await c.Db.SaveChangesAsync();
         Assert.Equal(SerialStatus.InStock, c.Db.SerialUnits.Single(u => u.Number == Imei2).Status);
@@ -374,11 +374,11 @@ public class InventoryTests
     {
         using var c = new Ctx();
         await c.Recv(0, Imei1, "SN-ABCDE");
-        var found = await new FindSerialHandler(c.Db).Handle(new FindSerialQuery("49 0154 203237 518"), default);
+        var found = await new FindSerialHandler(c.Db, c.E.Current, c.Perm).Handle(new FindSerialQuery("49 0154 203237 518"), default);
         Assert.Equal(Imei1, found.Value!.Number);
-        Assert.Equal(ErrorType.NotFound, (await new FindSerialHandler(c.Db).Handle(new FindSerialQuery("SN-ZZZZZ"), default)).Error!.Type);
+        Assert.Equal(ErrorType.NotFound, (await new FindSerialHandler(c.Db, c.E.Current, c.Perm).Handle(new FindSerialQuery("SN-ZZZZZ"), default)).Error!.Type);
 
-        var list = new ListSerialsHandler(c.Db);
+        var list = new ListSerialsHandler(c.Db, c.E.Current, c.Perm);
         Assert.Equal(2, (await list.Handle(new ListSerialsQuery(c.Variant.Id, null, SerialStatus.InStock, null), default)).Value!.Total);
         Assert.Equal(1, (await list.Handle(new ListSerialsQuery(null, null, null, "abcde"), default)).Value!.Total);
     }
