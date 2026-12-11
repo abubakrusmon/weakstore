@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { homeFor } from '@/features/auth/roles'
 import { cartApi } from '@/features/cart/cartApi'
 import { useI18n, LANGS } from '@/shared/i18n/I18n'
+import { Icon } from '@/features/admin/icons'
 
 /** Круглый аватар в шапке; по клику — меню с бонусами, ссылками на кабинет и выходом. */
 export function ProfileMenu() {
@@ -45,7 +46,7 @@ export function ProfileMenu() {
           <div className="pm-head">
             <button type="button" className="pm-av pm-av-lg pm-edit" aria-label={t('Сменить фото')} disabled={busy} onClick={() => fileRef.current?.click()}>
               {photo ? <img src={photo} alt="" /> : initial}
-              <span className="pm-cam" aria-hidden="true">✎</span>
+              <span className="pm-cam" aria-hidden="true"><Icon name="pencil" size={12} /></span>
             </button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
             <div>

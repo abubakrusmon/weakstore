@@ -6,6 +6,7 @@ import { cartApi } from '@/features/cart/cartApi'
 import { useI18n, LANGS } from '@/shared/i18n/I18n'
 import { useAvatar } from '@/shared/lib/useAvatar'
 import { useTheme } from '@/shared/lib/theme'
+import { Icon } from '@/features/admin/icons'
 import './account.css'
 
 const rows = [
@@ -29,7 +30,7 @@ export function ProfileHubPage() {
       <div className="hub-head">
         <button type="button" className="hub-av" aria-label={t('Сменить фото')} disabled={busy} onClick={() => file.current?.click()}>
           {photo ? <img src={photo} alt="" /> : initial}
-          <span className="pm-cam" aria-hidden="true">✎</span>
+          <span className="pm-cam" aria-hidden="true"><Icon name="pencil" size={16} /></span>
         </button>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
         <h1>{user?.name}</h1>

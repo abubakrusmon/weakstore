@@ -1,0 +1,28 @@
+/* Витрина и кабинет на телефоне: касания не меньше 44px, текст не мельче 12px, баннер без наездов.
+   Двойной :root повышает вес селекторов, чтобы правила не зависели от порядка подключения CSS. */
+
+/* заголовки карточек товара не должны раздуваться от общего размера h3 */
+:root:root h3.pc-name { font-size: 20px; line-height: 1.1; }
+:root:root .grid-products h3.pc-name { font-size: 16px; line-height: 1.1; min-height: 2.2em; -webkit-line-clamp: 3; }
+:root:root .pc-off { font-size: 12px; }
+:root:root .pp-off { color: #fff; border-radius: 8px; }
+
+:root:root .done-actions { flex-wrap: wrap; }
+:root:root .done-actions .btn { flex: 1 1 200px; text-align: center; line-height: 1.2; padding: 10px 16px; }
+
+/* облачко «0 сомони» на телефоне уходит вниз и не лезет на заголовок */
+@media (max-width: 860px) { :root:root .fd-cloud { right: 22px; left: auto; top: auto; bottom: 18px; } }
+
+@media (max-width: 900px), (pointer: coarse) {
+  :root:root :is(.logo, .acc-link, .more, .link-btn, .pm-rm, .auth .links a, .cart-actions button, .cart-actions a, .pp-crumbs a, .pm-item, .acc-row-actions button) { display: inline-flex; align-items: center; min-height: 44px; }
+  :root:root :is(.auth .links a, .acc-link, .acc-row-actions button, .link-btn) { padding-inline: 8px; min-width: 44px; justify-content: center; }
+  :root:root :is(.ib, .theme-btn, .hs-ico, .cart-ib) { min-width: 44px; min-height: 44px; }
+  :root:root .lang-btn:not(.cr .lang-btn) { min-height: 44px; }
+  :root:root .acc-form .btn { min-height: 44px; }
+  :root:root .pm-av { width: 44px; height: 44px; }
+  :root:root .pc-add, :root:root .grid-products .pc-add { min-height: 44px; }
+  :root:root .cart-qty button, :root:root .qty button { width: 44px; height: 44px; }
+  :root:root .cart-row > input[type='checkbox'] { width: 24px; height: 24px; }
+  :root:root :is(.co-select, .shop-phone .sel-btn, .checkout .sel-btn) { min-height: 44px; }
+  :root:root .lang-chip { min-height: 44px; }
+}

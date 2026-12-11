@@ -5,6 +5,7 @@ import { productApi } from '@/features/product/productApi'
 import { discountPercent, money } from '@/shared/lib/format'
 import { stockImage } from '@/shared/lib/stockImage'
 import type { ProductListItem } from './catalogApi'
+import { Icon } from '@/features/admin/icons'
 import './catalog.css'
 
 export function ProductCard({ p }: { p: ProductListItem }) {
@@ -41,7 +42,7 @@ export function ProductCard({ p }: { p: ProductListItem }) {
       </Link>
       {p.inStock && (
         <button type="button" aria-label={`В корзину: ${p.name}`} className={`pc-add${st === 'done' ? ' ok' : ''}`} onClick={add} disabled={st === 'busy'}>
-          {st === 'busy' ? 'Добавляем…' : st === 'done' ? '✓ В корзине' : st === 'err' ? 'Не удалось, ещё раз' : 'В корзину'}
+          {st === 'busy' ? 'Добавляем…' : st === 'done' ? <><Icon name="check" size={16} /> В корзине</> : st === 'err' ? 'Не удалось, ещё раз' : 'В корзину'}
         </button>
       )}
     </article>

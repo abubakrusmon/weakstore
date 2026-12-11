@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { money } from '@/shared/lib/format'
 import { catalogApi } from './catalogApi'
+import { Icon } from '@/features/admin/icons'
 import './search.css'
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -35,7 +36,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
           <label htmlFor="site-search" className="sr">Поиск по каталогу</label>
           <input id="site-search" autoFocus type="search" placeholder="Модель, бренд или аксессуар" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
           <button type="submit" className="search-go">Найти</button>
-          <button type="button" className="search-x" onClick={onClose} aria-label="Закрыть поиск">✕</button>
+          <button type="button" className="search-x" onClick={onClose} aria-label="Закрыть поиск"><Icon name="close" size={20} /></button>
         </form>
         {q.length >= 2 && (
           <div className="suggest" aria-live="polite">

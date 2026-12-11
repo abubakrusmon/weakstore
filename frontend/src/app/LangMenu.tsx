@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n, LANGS } from '@/shared/i18n/I18n'
+import { Icon } from '@/features/admin/icons'
 
 const NAMES: Record<string, string> = { ru: 'Русский', en: 'English', tg: 'Тоҷикӣ' }
 
@@ -33,7 +34,7 @@ export function LangMenu() {
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLang(l.code); setOpen(false) } }}>
               <span className="lang-badge">{l.label}</span>
               <span className="lang-name">{NAMES[l.code]}</span>
-              <span className="lang-tick" aria-hidden="true">{l.code === lang ? '✓' : ''}</span>
+              <span className="lang-tick" aria-hidden="true">{l.code === lang ? <Icon name="check" size={16} /> : null}</span>
             </li>
           ))}
         </ul>

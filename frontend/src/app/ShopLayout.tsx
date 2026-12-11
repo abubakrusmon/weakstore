@@ -13,6 +13,7 @@ import { TabBar } from './TabBar'
 import { usePhone } from '@/shared/lib/usePhone'
 import { useTheme } from '@/shared/lib/theme'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
+import { Icon } from '@/features/admin/icons'
 import './layout.css'
 
 const nav = [
@@ -55,7 +56,7 @@ export function ShopLayout() {
           {user && <div className="hs-wrap"><HeaderSearch /></div>}
           <div className="hdr-actions">
             {!user && <span className="lang-hdr"><LangMenu /></span>}
-            <button type="button" className="ib theme-btn" aria-label={theme === 'dark' ? t('Включить светлую тему') : t('Включить тёмную тему')} aria-pressed={theme === 'dark'} onClick={toggle}>{theme === 'dark' ? '☀' : '☾'}</button>
+            <button type="button" className="ib theme-btn" aria-label={theme === 'dark' ? t('Включить светлую тему') : t('Включить тёмную тему')} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} /></button>
             {user && (
               <button type="button" className="ib hs-ico" aria-label={t('Поиск')} aria-expanded={search} onClick={() => { setSearch(!search); setMenu(false) }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -68,7 +69,7 @@ export function ShopLayout() {
               </Link>
             )}
             {user ? <ProfileMenu /> : <Link to="/login" className="ib">{t('Войти')}</Link>}
-            {!phone && <button type="button" className="ib burger" aria-label={t('Меню')} aria-expanded={menu} aria-controls="mobile-menu" onClick={() => { setMenu(!menu); setSearch(false) }}>☰</button>}
+            {!phone && <button type="button" className="ib burger" aria-label={t('Меню')} aria-expanded={menu} aria-controls="mobile-menu" onClick={() => { setMenu(!menu); setSearch(false) }}><Icon name="menu" size={24} /></button>}
           </div>
         </div>
         {user && search && <SearchPanel onClose={() => setSearch(false)} />}
