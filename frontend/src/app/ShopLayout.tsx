@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/shared/api/client'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import { SearchPanel } from '@/features/catalog/SearchPanel'
@@ -10,6 +12,7 @@ import { HeaderSearch } from './HeaderSearch'
 import { TabBar } from './TabBar'
 import { usePhone } from '@/shared/lib/usePhone'
 import { useTheme } from '@/shared/lib/theme'
+import { MaintenanceGate } from '@/shared/ui/Maintenance'
 import './layout.css'
 
 const nav = [
@@ -82,7 +85,7 @@ export function ShopLayout() {
           </nav>
         )}
       </header>
-      <main><Outlet /></main>
+      <main><MaintenanceGate off={/^\/(login|forgot-password|reset-password)/.test(loc.pathname)}><Outlet /></MaintenanceGate></main>
       <Footer shopNav={shopNav} />
       {phone && user && <TabBar count={count} />}
     </div>
@@ -91,6 +94,8 @@ export function ShopLayout() {
 
 function Footer({ shopNav }: { shopNav: typeof nav }) {
   const { t } = useI18n()
+  // Страницы из админки («Политика конфиденциальности» и т. п.); без них подвал остаётся прежним.
+  const pages = useQuery({ queryKey: ['store-pages'], queryFn: () => api<{ slug: string; title: string }[]>('/store/pages', { optional: true }), retry: false, staleTime: 300_000 })
   return (
     <footer className="ftr">
       <div className="container ftr-grid">
@@ -107,6 +112,7 @@ function Footer({ shopNav }: { shopNav: typeof nav }) {
           <Link to="/delivery">{t('Доставка и оплата')}</Link>
           <Link to="/warranty">{t('Гарантия и возврат')}</Link>
           <Link to="/account">{t('Личный кабинет')}</Link>
+          {Array.isArray(pages.data) && pages.data.map((p) => <Link key={p.slug} to={`/pages/${p.slug}`}>{p.title}</Link>)}
         </div>
         <div>
           <h2>{t('Контакты')}</h2>

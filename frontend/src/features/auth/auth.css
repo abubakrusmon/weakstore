@@ -16,3 +16,5 @@
 .auth .form-info { margin: 0; color: var(--text-3); font-size: 14px; }
 .auth .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-soft); cursor: pointer; }
 .auth .link-btn:disabled { color: var(--text-3); cursor: default; }
+.auth-lang { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.auth .links button { margin-left: auto; }

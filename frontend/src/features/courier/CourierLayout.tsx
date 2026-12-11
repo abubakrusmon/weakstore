@@ -1,38 +1,57 @@
-import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button } from '@/shared/ui/Button'
 import { useAuth } from '@/features/auth/AuthContext'
 import { Icon } from '@/features/admin/icons'
+import { LangMenu } from '@/app/LangMenu'
 import { courierApi, stateLabel } from './courierApi'
+import { resetNet, useNet } from './net'
 import './courier.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 const PING_MS = 45_000
+const GEO_HINT_KEY = 'wk_geo_hint'
+const PERMISSION_DENIED = 1
 
-/** Пока курьер на смене, раз в ~45 секунд отправляем геопозицию. Ошибки (нет разрешения, нет связи) молча пропускаем. */
-function useLocationPing(active: boolean) {
+/** Пока курьер на смене, раз в ~45 секунд отправляем геопозицию. Об отказе в доступе подсказываем один раз. */
+function useLocationPing(active: boolean, onDenied: () => void) {
   useEffect(() => {
     if (!active || typeof navigator === 'undefined' || !navigator.geolocation) return
     const ping = () => navigator.geolocation.getCurrentPosition(
-      (p) => { void courierApi.location(p.coords.latitude, p.coords.longitude).catch(() => undefined) },
-      () => undefined,
+      (p) => { void courierApi.location(p.coords.latitude, p.coords.longitude, p.coords.accuracy).catch(() => undefined) },
+      (e) => { if (e.code === PERMISSION_DENIED) onDenied() },
       { enableHighAccuracy: true, maximumAge: 20_000, timeout: 15_000 },
     )
     ping()
     const id = window.setInterval(ping, PING_MS)
     return () => window.clearInterval(id)
-  }, [active])
+  }, [active, onDenied])
 }
 
+const hintSeen = () => { try { return localStorage.getItem(GEO_HINT_KEY) === '1' } catch { return false } }
+const rememberHint = () => { try { localStorage.setItem(GEO_HINT_KEY, '1') } catch { /* хранилище недоступно */ } }
+
 export function CourierLayout() {
+  const { t } = useI18n()
   const { user } = useAuth()
+  const qc = useQueryClient()
+  // Без сети запрос должен сразу падать с ошибкой, а не «висеть на паузе» с вечной загрузкой.
+  useState(() => qc.setQueryDefaults(['courier'], { networkMode: 'always', refetchOnReconnect: true }))
+  const net = useNet()
+  const [geoHint, setGeoHint] = useState(false)
+  const [onDenied] = useState(() => () => { if (!hintSeen()) { rememberHint(); setGeoHint(true) } })
+  useEffect(() => resetNet, [])
   const shift = useQuery({ queryKey: ['courier', 'shift'], queryFn: courierApi.shift, refetchInterval: 60_000 })
   const state = shift.data?.status ?? 'OffShift'
-  useLocationPing(state !== 'OffShift')
+  useLocationPing(state !== 'OffShift', onDenied)
+  const feed = useQuery({ queryKey: ['courier', 'notifications'], queryFn: courierApi.notifications, refetchInterval: 30_000 })
+  const unread = feed.data?.unread ?? 0
   useEffect(() => { document.title = 'WeakStore — курьер' }, [])
 
   const tab = (to: string, label: string, icon: string, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => 'cr-tab' + (isActive ? ' active' : '')}>
-      <Icon name={icon} size={22} /><span>{label}</span>
+      <Icon name={icon} size={22} /><span>{t(label)}</span>
     </NavLink>
   )
 
@@ -43,11 +62,35 @@ export function CourierLayout() {
           <strong className="cr-brand">WeakStore</strong>
           <span className="cr-who">{user?.name}</span>
         </div>
-        <span className={'cr-chip s-' + state} role="status">{stateLabel[state]}</span>
+        <div className="cr-top-side">
+          <span className={'cr-chip s-' + state} role="status">{t(stateLabel[state])}</span>
+          <LangMenu />
+          <Link to="/courier/notifications" className="cr-bell" aria-label={unread ? t('Уведомления, непрочитанных: {n}', { n: unread }) : t('Уведомления')}>
+            <Icon name="bell" size={22} />
+            {unread > 0 && <b aria-hidden="true">{unread > 99 ? '99+' : unread}</b>}
+          </Link>
+        </div>
       </header>
-      <main className="cr-main"><Outlet /></main>
-      <nav className="cr-nav" aria-label="Разделы курьера">
+      {net.offline && <p className="cr-offline" role="alert">{t('Нет соединения')}</p>}
+      <main className="cr-main">
+        {geoHint && (
+          <div className="cr-note" role="status">
+            {t('Нет доступа к геопозиции: диспетчер не видит, где вы. Разрешите «Местоположение» для этого сайта в настройках браузера и обновите страницу.')}
+            <button type="button" className="cr-link" onClick={() => setGeoHint(false)}>{t('Понятно')}</button>
+          </div>
+        )}
+        {net.maintenance != null ? (
+          <section className="cr-box" aria-label={t('Технические работы')}>
+            <h1 className="cr-h">{t('Технические работы')}</h1>
+            <p className="cr-muted">{net.maintenance}</p>
+            <Button full onClick={() => { resetNet(); void qc.resetQueries({ queryKey: ['courier'] }) }}>{t('Повторить')}</Button>
+          </section>
+        ) : <Outlet />}
+      </main>
+      <nav className="cr-nav" aria-label={t('Разделы курьера')}>
         {tab('/courier', 'Заказы', 'orders', true)}
+        {tab('/courier/route', 'Маршрут', 'route')}
+        {tab('/courier/chat', 'Чат', 'chat')}
         {tab('/courier/shift', 'Смена', 'today')}
         {tab('/courier/stats', 'Итоги', 'money')}
       </nav>

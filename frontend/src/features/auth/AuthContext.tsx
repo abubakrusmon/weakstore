@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { refreshSession, tokenStore } from '@/shared/api/client'
+import { passwordGate, refreshSession, tokenStore } from '@/shared/api/client'
 import type { AuthResponse, User } from '@/shared/api/types'
 import { authApi } from './authApi'
+import { unsubscribe } from '@/shared/lib/push'
 import { homeFor } from './roles'
 
 export type Outcome =
@@ -13,6 +14,10 @@ interface AuthState {
   status: 'loading' | 'authed' | 'guest'
   user: User | null
   permissions: string[]
+  /** Пароль временный: до смены доступна только страница смены пароля. */
+  mustChangePassword: boolean
+  /** Перечитывает пользователя с сервера (после смены пароля). */
+  reload: () => Promise<User>
   /** Принимает ответ входа и возвращает, куда идти дальше. */
   accept: (r: AuthResponse) => Promise<Outcome>
   logout: () => Promise<void>
@@ -27,19 +32,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthState['status']>('loading')
   const [user, setUser] = useState<User | null>(null)
   const [permissions, setPermissions] = useState<string[]>([])
+  const [mustChangePassword, setMustChange] = useState(false)
 
   const clear = useCallback(() => {
-    tokenStore.set(null); setUser(null); setPermissions([]); setStatus('guest')
+    tokenStore.set(null); setUser(null); setPermissions([]); setMustChange(false); setStatus('guest')
   }, [])
 
   const load = useCallback(async () => {
     const me = await authApi.me()
-    setUser(me.user); setPermissions(me.permissions); setStatus('authed')
+    setUser(me.user); setPermissions(me.permissions); setMustChange(!!me.mustChangePassword); setStatus('authed')
     return me.user
   }, [])
 
   useEffect(() => {
     tokenStore.onExpired(clear)
+    passwordGate.onRequired(() => setMustChange(true))
     let alive = true
     ;(async () => {
       try {
@@ -54,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (r.requiresTwoFactor && r.challengeToken) return { kind: 'twoFactor', challengeToken: r.challengeToken }
     tokenStore.set(r.accessToken)
     if (r.twoFactorSetupRequired) {
-      if (r.user) { setUser(r.user); setStatus('authed') }
+      if (r.user) { setUser(r.user); setMustChange(!!r.mustChangePassword); setStatus('authed') }
       return { kind: 'setupTwoFactor' }
     }
     const u = await load()
@@ -62,13 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [load])
 
   const logout = useCallback(async () => {
+    // Отписываем устройство, пока токен ещё действует; неудача выходу не мешает.
+    try { await unsubscribe() } catch { /* push не важнее выхода */ }
     try { await authApi.logout() } finally { clear() }
   }, [clear])
 
   const value = useMemo<AuthState>(() => ({
-    status, user, permissions, accept, logout, updateUser: setUser,
+    status, user, permissions, mustChangePassword, reload: load, accept, logout, updateUser: setUser,
     can: (p) => user?.type === 'SuperAdmin' || permissions.includes(p),
-  }), [status, user, permissions, accept, logout])
+  }), [status, user, permissions, mustChangePassword, load, accept, logout])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

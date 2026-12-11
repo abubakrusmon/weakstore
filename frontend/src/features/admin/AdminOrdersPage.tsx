@@ -7,8 +7,10 @@ import { payStatusLabel, statusLabel } from '@/features/cart/cartApi'
 import { Button } from '@/shared/ui/Button'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, ORDER_STATUSES, tone } from './adminApi'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function AdminOrdersPage() {
+  const { t } = useI18n()
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
@@ -18,21 +20,21 @@ export function AdminOrdersPage() {
 
   return (
     <>
-      <h1>Заказы</h1>
+      <h1>{t('Заказы')}</h1>
       <form className="adm-filters" onSubmit={(e) => { e.preventDefault(); setTerm(search.trim()); setPage(1) }}>
-        <Select aria-label="Статус" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
-          <option value="">Все статусы</option>
-          {ORDER_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+        <Select aria-label={t('Статус')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+          <option value="">{t('Все статусы')}</option>
+          {ORDER_STATUSES.map((s) => <option key={s} value={s}>{t(statusLabel(s))}</option>)}
         </Select>
-        <input aria-label="Поиск по заказам" placeholder="Номер, имя или телефон" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button type="submit" variant="secondary">Найти</Button>
+        <input aria-label={t('Поиск по заказам')} placeholder={t('Номер, имя или телефон')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
-      {q.isPending && <p aria-busy="true">Загрузка…</p>}
+      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">Заказов не найдено.</p> : (
+      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Заказов не найдено.')}</p> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
-            <thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Сумма</th><th>Статус</th><th>Оплата</th></tr></thead>
+            <thead><tr><th>№</th><th>{t('Дата')}</th><th>{t('Клиент')}</th><th>{t('Сумма')}</th><th>{t('Статус')}</th><th>{t('Оплата')}</th></tr></thead>
             <tbody>
               {q.data.items.map((o) => (
                 <tr key={o.id}>
@@ -40,8 +42,8 @@ export function AdminOrdersPage() {
                   <td>{o.createdAt ? dateTime(o.createdAt) : ''}</td>
                   <td>{o.contactName}<div className="adm-muted">{o.contactPhone}</div></td>
                   <td>{money(o.total)}</td>
-                  <td><span className={'pill ' + tone(o.status)}>{statusLabel(o.status)}</span></td>
-                  <td>{payStatusLabel(o.paymentStatus)}</td>
+                  <td><span className={'pill ' + tone(o.status)}>{t(statusLabel(o.status))}</span></td>
+                  <td>{t(payStatusLabel(o.paymentStatus))}</td>
                 </tr>
               ))}
             </tbody>
@@ -50,9 +52,9 @@ export function AdminOrdersPage() {
       ))}
       {pages > 1 && (
         <div className="acc-pager">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</Button>
+          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Назад')}</Button>
           <span>{page} / {pages}</span>
-          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Далее</Button>
+          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('Далее')}</Button>
         </div>
       )}
     </>

@@ -5,8 +5,10 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { adminApi, type StockRow } from './adminApi'
+import { useI18n } from '@/shared/i18n/I18n'
 
 function ReceiveCell({ r }: { r: StockRow }) {
+  const { t } = useI18n()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [qty, setQty] = useState('')
@@ -16,12 +18,12 @@ function ReceiveCell({ r }: { r: StockRow }) {
     onSuccess: () => { setOpen(false); setQty(''); setErr(''); void qc.invalidateQueries({ queryKey: ['adm-stock'] }) },
     onError: (e) => setErr(messageOf(e)),
   })
-  if (!open) return <button type="button" className="adm-linkbtn" onClick={() => setOpen(true)} aria-label={`Приход ${r.sku}`}>+ Приход</button>
+  if (!open) return <button type="button" className="adm-linkbtn" onClick={() => setOpen(true)} aria-label={t('Приход {sku}', { sku: r.sku })}>{t('+ Приход')}</button>
   const n = Number(qty)
   return (
     <span className="adm-inline">
-      <input aria-label={`Количество ${r.sku}`} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} />
-      <button type="button" className="adm-linkbtn" disabled={!(n > 0) || m.isPending} onClick={() => m.mutate()}>ОК</button>
+      <input aria-label={t('Количество {sku}', { sku: r.sku })} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} />
+      <button type="button" className="adm-linkbtn" disabled={!(n > 0) || m.isPending} onClick={() => m.mutate()}>{t('ОК')}</button>
       <button type="button" className="adm-linkbtn" onClick={() => { setOpen(false); setErr('') }}>×</button>
       {err && <span role="alert" className="field-error">{err}</span>}
     </span>
@@ -29,6 +31,7 @@ function ReceiveCell({ r }: { r: StockRow }) {
 }
 
 export function StockPage() {
+  const { t } = useI18n()
   const { can } = useAuth()
   const [warehouse, setWarehouse] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
@@ -41,28 +44,28 @@ export function StockPage() {
 
   return (
     <>
-      <h1>Склад</h1>
+      <h1>{t('Склад')}</h1>
       <form className="adm-filters" onSubmit={(e) => { e.preventDefault(); setTerm(search.trim()); setPage(1) }}>
-        <Select aria-label="Склад" value={warehouse} onChange={(e) => { setWarehouse(e.target.value); setPage(1) }}>
-          <option value="">Все склады</option>
+        <Select aria-label={t('Склад')} value={warehouse} onChange={(e) => { setWarehouse(e.target.value); setPage(1) }}>
+          <option value="">{t('Все склады')}</option>
           {(wh.data ?? []).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </Select>
-        <label className="co-choice"><input type="checkbox" checked={onlyLow} onChange={(e) => { setOnlyLow(e.target.checked); setPage(1) }} /> Только заканчивающиеся</label>
-        <input aria-label="Поиск по складу" placeholder="Название или SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button type="submit" variant="secondary">Найти</Button>
+        <label className="co-choice"><input type="checkbox" checked={onlyLow} onChange={(e) => { setOnlyLow(e.target.checked); setPage(1) }} />{' '}{t('Только заканчивающиеся')}</label>
+        <input aria-label={t('Поиск по складу')} placeholder={t('Название или SKU')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
-      {q.isPending && <p aria-busy="true">Загрузка…</p>}
+      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">Позиций не найдено.</p> : (
+      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Позиций не найдено.')}</p> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
-            <thead><tr><th>Товар</th><th>SKU</th><th>Склад</th><th>Всего</th><th>Резерв</th><th>Доступно</th>{can('stock.adjust') && <th></th>}</tr></thead>
+            <thead><tr><th>{t('Товар')}</th><th>SKU</th><th>{t('Склад')}</th><th>{t('Всего')}</th><th>{t('Резерв')}</th><th>{t('Доступно')}</th>{can('stock.adjust') && <th></th>}</tr></thead>
             <tbody>
               {q.data.items.map((r) => (
                 <tr key={r.variantId + r.warehouseId}>
                   <td>{r.productName}<div className="adm-muted">{r.variantName}</div></td>
                   <td>{r.sku}</td><td>{r.warehouseName}</td><td>{r.quantity}</td><td>{r.reserved}</td>
-                  <td>{r.available}{r.isLow && <span className="pill bad">мало</span>}</td>
+                  <td>{r.available}{r.isLow && <span className="pill bad">{t('мало')}</span>}</td>
                   {can('stock.adjust') && <td><ReceiveCell r={r} /></td>}
                 </tr>
               ))}
@@ -72,9 +75,9 @@ export function StockPage() {
       ))}
       {pages > 1 && (
         <div className="acc-pager">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</Button>
+          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Назад')}</Button>
           <span>{page} / {pages}</span>
-          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Далее</Button>
+          <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('Далее')}</Button>
         </div>
       )}
     </>

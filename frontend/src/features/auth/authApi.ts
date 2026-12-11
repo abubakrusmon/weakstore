@@ -18,6 +18,8 @@ export const authApi = {
   sendEmailCode: () => api<EmailCodeSent>('/auth/email/send-code', { method: 'POST', body: {} }),
   confirmEmail: (code: string) => api<User>('/auth/email/confirm', { method: 'POST', body: { code } }),
   me: () => api<Me>('/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
   logout: () => api('/auth/logout', { method: 'POST', auth: false, body: {} }),
   forgot: (email: string) => api('/auth/password/forgot', { method: 'POST', auth: false, body: { email } }),
   reset: (email: string, code: string, newPassword: string) =>

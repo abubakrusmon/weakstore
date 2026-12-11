@@ -6,3 +6,11 @@
 .info-card h2 { margin: 0 0 10px; font-size: 20px; }
 .info-card p { margin: 0 0 8px; color: var(--text-2); line-height: 1.5; }
 .info-back { margin-top: 28px; }
+
+/* --- страницы из админки --- */
+.static-page { max-width: 760px; padding-top: 40px; padding-bottom: 64px; overflow-wrap: anywhere; }
+.static-page h1 { margin-bottom: 20px; }
+.static-page h2, .static-page h3 { margin: 24px 0 8px; }
+.static-page p, .static-page ul { margin: 0 0 14px; line-height: 1.65; }
+.static-page ul { padding-left: 20px; list-style: disc; }
+.static-page a { color: var(--accent); text-decoration: underline; }

@@ -8,7 +8,8 @@ import { ProductPage } from '@/features/product/ProductPage'
 import { HomePage } from '@/features/home/HomePage'
 import { I18nProvider } from '@/shared/i18n/I18n'
 import { AuthProvider } from '@/features/auth/AuthContext'
-import { GuestOnly, RequireAuth } from '@/features/auth/RequireAuth'
+import { GuestOnly, PasswordGate, RequireAuth } from '@/features/auth/RequireAuth'
+import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -33,25 +34,50 @@ import { AdminOrdersPage } from '@/features/admin/AdminOrdersPage'
 import { AdminOrderPage } from '@/features/admin/AdminOrderPage'
 import { CouriersPage } from '@/features/admin/CouriersPage'
 import { AdminProductsPage } from '@/features/admin/AdminProductsPage'
+import { ProductEditPage } from '@/features/admin/ProductEditPage'
 import { StockPage } from '@/features/admin/StockPage'
 import { PromoPage } from '@/features/admin/PromoPage'
 import { AdminsPage } from '@/features/admin/AdminsPage'
 import { AuditPage } from '@/features/admin/AuditPage'
+import { CustomersPage } from '@/features/admin/CustomersPage'
+import { ReviewsPage } from '@/features/admin/ReviewsPage'
+import { ZonesPage } from '@/features/admin/ZonesPage'
+import { DispatchPage } from '@/features/admin/DispatchPage'
+import { ReportsPage } from '@/features/admin/ReportsPage'
+import { BannersPage } from '@/features/admin/BannersPage'
+import { CollectionsPage } from '@/features/admin/CollectionsPage'
+import { DiscountsPage } from '@/features/admin/DiscountsPage'
+import { ContentPages } from '@/features/admin/ContentPages'
+import { TemplatesPage } from '@/features/admin/TemplatesPage'
+import { StaticPage } from '@/features/info/StaticPage'
+import { Realtime } from '@/shared/realtime/Realtime'
+import { CategoriesPage } from '@/features/admin/CategoriesPage'
+import { ImportPage } from '@/features/admin/ImportPage'
+import { CourierCardPage } from '@/features/admin/CourierCardPage'
+import { ChatPage } from '@/features/admin/ChatPage'
+import { RolesPage } from '@/features/admin/RolesPage'
+import { SettingsPage } from '@/features/admin/SettingsPage'
+import { ApprovalsPage } from '@/features/admin/ApprovalsPage'
 import { CourierLayout } from '@/features/courier/CourierLayout'
 import { CourierOrdersPage } from '@/features/courier/CourierOrdersPage'
 import { CourierOrderPage } from '@/features/courier/CourierOrderPage'
 import { CourierShiftPage } from '@/features/courier/CourierShiftPage'
 import { CourierStatsPage } from '@/features/courier/CourierStatsPage'
+import { CourierRoutePage } from '@/features/courier/CourierRoutePage'
+import { CourierChatPage } from '@/features/courier/CourierChatPage'
+import { CourierNotificationsPage } from '@/features/courier/CourierNotificationsPage'
 
 function Root() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }))
-  return <QueryClientProvider client={client}><I18nProvider><AuthProvider><Outlet /></AuthProvider></I18nProvider></QueryClientProvider>
+  return <QueryClientProvider client={client}><I18nProvider><AuthProvider><Realtime /><PasswordGate /></AuthProvider></I18nProvider></QueryClientProvider>
 }
 
 export const routes: RouteObject[] = [
   {
     element: <Root />,
     children: [
+      // Отдельная страница без меню разделов: при временном пароле другие разделы недоступны.
+      { element: <RequireAuth roles={['Admin', 'SuperAdmin']} />, children: [{ path: 'change-password', element: <ChangePasswordPage /> }] },
       {
         element: <RequireAuth roles={['Admin', 'SuperAdmin']} />,
         children: [
@@ -63,12 +89,32 @@ export const routes: RouteObject[] = [
               { path: 'orders', element: <AdminOrdersPage /> },
               { path: 'orders/:id', element: <AdminOrderPage /> },
               { path: 'couriers', element: <CouriersPage /> },
+              { path: 'couriers/:id', element: <CourierCardPage /> },
+              { path: 'chat', element: <ChatPage /> },
+              { path: 'dispatch', element: <DispatchPage /> },
+              { path: 'customers', element: <CustomersPage /> },
+              { path: 'reviews', element: <ReviewsPage /> },
+              { path: 'zones', element: <ZonesPage /> },
               { path: 'products', element: <AdminProductsPage /> },
+              { path: 'categories', element: <CategoriesPage /> },
+              { path: 'products/import', element: <ImportPage /> },
+              { path: 'products/new', element: <ProductEditPage /> },
+              { path: 'products/:id', element: <ProductEditPage /> },
               { path: 'stock', element: <StockPage /> },
               { path: 'promo', element: <PromoPage /> },
+              { path: 'reports', element: <ReportsPage /> },
+              { path: 'banners', element: <BannersPage /> },
+              { path: 'collections', element: <CollectionsPage /> },
+              { path: 'discounts', element: <DiscountsPage /> },
+              { path: 'pages', element: <ContentPages /> },
+              { path: 'templates', element: <TemplatesPage /> },
               {
                 element: <RequireAuth roles={['SuperAdmin']} />,
-                children: [{ path: 'admins', element: <AdminsPage /> }, { path: 'audit', element: <AuditPage /> }],
+                children: [
+                  { path: 'admins', element: <AdminsPage /> }, { path: 'audit', element: <AuditPage /> },
+                  { path: 'roles', element: <RolesPage /> }, { path: 'settings', element: <SettingsPage /> },
+                  { path: 'approvals', element: <ApprovalsPage /> },
+                ],
               },
             ],
           },
@@ -85,6 +131,9 @@ export const routes: RouteObject[] = [
               { path: 'orders/:id', element: <CourierOrderPage /> },
               { path: 'shift', element: <CourierShiftPage /> },
               { path: 'stats', element: <CourierStatsPage /> },
+              { path: 'route', element: <CourierRoutePage /> },
+              { path: 'chat', element: <CourierChatPage /> },
+              { path: 'notifications', element: <CourierNotificationsPage /> },
             ],
           },
         ],
@@ -101,6 +150,7 @@ export const routes: RouteObject[] = [
               { path: 'cart', element: <CartPage /> },
             ],
           },
+          { path: 'pages/:slug', element: <StaticPage /> },
           { path: 'about', element: <AboutPage /> },
           { path: 'delivery', element: <DeliveryPage /> },
           { path: 'warranty', element: <WarrantyPage /> },

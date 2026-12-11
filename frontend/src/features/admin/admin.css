@@ -97,3 +97,48 @@
   .adm-content h1 { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .adm *, .adm *::before { transition: none !important; } }
+
+/* --- этап 2: сегменты, списки, диспетчерская --- */
+.adm-seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.adm-seg button { padding: 8px 16px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.adm-seg button.on { background: var(--accent); color: #fff; }
+.adm-list { display: flex; flex-direction: column; gap: 14px; }
+.adm-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+.adm-dsp-order { display: flex; flex-direction: column; align-items: stretch !important; gap: 8px; }
+.adm-panel textarea { width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border-chip); color: var(--text); border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; }
+.adm-panel input[type='date'], .adm-panel input[type='time'], .adm-panel input[type='number'], .adm-filters input[type='date'] { min-height: 40px; padding: 0 10px; background: var(--bg); border: 1px solid var(--border-chip); color: var(--text); border-radius: 10px; font-size: 14px; }
+.adm-panel input[type='number'] { width: 90px; }
+
+/* --- карточка товара --- */
+.adm-form { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.adm-variant { border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px 16px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); min-width: 0; margin: 0; }
+.adm-variant legend { padding: 0 8px; font-weight: 700; font-size: 13px; color: var(--text-2); }
+.adm-photos.big figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.adm-photos.big img { width: 120px; height: 120px; }
+.adm-upload { cursor: pointer; align-self: flex-start; min-height: 40px; padding: 0 18px; font-size: 14px; }
+
+/* --- выбор ролей --- */
+.adm-roles { border: 1px solid var(--border); border-radius: var(--r); padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; margin: 0; min-width: 0; }
+.adm-roles legend { padding: 0 8px; font-weight: 600; font-size: 14px; color: var(--text-2); }
+.adm-roles .co-choice { align-items: flex-start; }
+
+/* --- общие части новых экранов --- */
+.adm-textfield textarea, .adm-content textarea { width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border-chip); color: var(--text); border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; }
+.adm-content .acc-form textarea { min-height: 90px; }
+.adm-pick { max-height: 240px; overflow-y: auto; }
+.adm-seg { flex-wrap: wrap; }
+.adm-pick-search input { width: auto; min-width: 220px; min-height: 40px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border-chip); color: var(--text); border-radius: 10px; }
+.adm-tariffs { gap: 14px; align-items: flex-end; }
+.adm-tariffs .field input { width: 220px; }
+.adm-chat { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+.adm-msg { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; white-space: pre-wrap; }
+.adm-msg.mine { align-self: flex-end; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.adm-msg p { margin: 0 0 4px; font-size: 14px; }
+.adm-msg small { color: var(--text-3); font-size: 11px; }
+.adm-chat-form { display: flex; gap: 10px; align-items: flex-end; }
+.adm-overrides summary { cursor: pointer; font-weight: 600; color: var(--accent-soft); }
+.adm-overrides[open] { display: flex; flex-direction: column; gap: 10px; }
+.adm-overrides .adm-roles { margin-top: 10px; }
+.adm-override { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; flex-wrap: wrap; }
+.adm-override .sel { min-width: 160px; }

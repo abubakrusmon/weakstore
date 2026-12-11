@@ -13,6 +13,17 @@ export function RequireAuth({ roles }: { roles?: UserType[] }) {
   return <Outlet />
 }
 
+// Настройка 2FA — часть входа: сервер разрешает её и с временным паролем.
+const OPEN_WITH_TEMPORARY_PASSWORD = ['/change-password', '/2fa/setup']
+
+/** Пока пароль временный, любой переход ведёт на его смену. */
+export function PasswordGate() {
+  const { user, mustChangePassword } = useAuth()
+  const { pathname } = useLocation()
+  if (user && mustChangePassword && !OPEN_WITH_TEMPORARY_PASSWORD.includes(pathname)) return <Navigate to="/change-password" replace />
+  return <Outlet />
+}
+
 /** Страницы входа/регистрации: вошедшего отправляем в его панель. */
 export function GuestOnly() {
   const { status, user } = useAuth()

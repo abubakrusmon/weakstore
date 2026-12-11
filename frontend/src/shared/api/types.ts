@@ -19,9 +19,11 @@ export interface AuthResponse {
   requiresTwoFactor: boolean
   challengeToken: string | null
   twoFactorSetupRequired: boolean
+  /** Сотрудник вошёл с временным паролем. */
+  mustChangePassword?: boolean
 }
 
-export interface Me { user: User; permissions: string[] }
+export interface Me { user: User; permissions: string[]; mustChangePassword?: boolean }
 export interface EmailCodeSent { email: string; resendAfterSeconds: number; expiresInSeconds: number }
 export interface OtpSent { resendAfterSeconds: number; expiresInSeconds: number }
 export interface TwoFactorSetup { secret: string; otpAuthUri: string }

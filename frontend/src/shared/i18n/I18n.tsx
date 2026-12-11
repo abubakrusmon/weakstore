@@ -1,11 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { en, LANGS, tg, type Lang } from './dict'
+import { enPanels, tgPanels } from './dict.panels'
 
 const KEY = 'wk_lang'
-const tables: Record<Lang, Record<string, string>> = { ru: {}, en, tg }
+const tables: Record<Lang, Record<string, string>> = { ru: {}, en: { ...en, ...enPanels }, tg: { ...tg, ...tgPanels } }
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (ru: string) => string }
-const I18nContext = createContext<Ctx>({ lang: 'ru', setLang: () => {}, t: (s) => s })
+export type Translate = (ru: string, vars?: Record<string, string | number>) => string
+
+/** Подстановки вида {name} заполняются после перевода. */
+export const fill: Translate = (text, vars) =>
+  vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text
+
+type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: Translate }
+const I18nContext = createContext<Ctx>({ lang: 'ru', setLang: () => {}, t: fill })
 
 function initial(): Lang {
   try {
@@ -22,7 +29,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(l)
     try { localStorage.setItem(KEY, l) } catch { /* ignore */ }
   }, [])
-  const t = useCallback((ru: string) => tables[lang][ru] ?? ru, [lang])
+  const t = useCallback<Translate>((ru, vars) => fill(tables[lang][ru] ?? ru, vars), [lang])
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t])
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }

@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { PushButton } from '@/shared/ui/PushButton'
 import { accountApi } from './accountApi'
 
 export function ProfilePage() {
@@ -52,6 +53,8 @@ export function ProfilePage() {
         {pwMsg && <p role="status">{pwMsg}</p>}
         <Button type="submit">Изменить пароль</Button>
       </form>
+
+      <PushButton />
 
       <section className="acc-form">
         <h2>Защита входа</h2>
