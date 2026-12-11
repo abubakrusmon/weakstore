@@ -6,6 +6,7 @@ import { marketingApi, type Collection, type CollectionInput } from './marketing
 import { ProductPicker } from './ProductPicker'
 import { useCrud } from './useCrud'
 import { Check, FormActions, FormError, QueryState, Textarea } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 function Form({ item, busy, error, onSave, onCancel, onError }: {
   item: Collection | null; busy: boolean; error: string
@@ -48,7 +49,7 @@ export function CollectionsPage() {
         onSave={(v) => c.save.mutate(v)} onCancel={() => c.open(null)} onError={c.setErr} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('Подборок пока нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="box">{t('Подборок пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Заголовок')}</th><th>Slug</th><th>{t('Товаров')}</th><th>{t('Статус')}</th><th></th></tr></thead>

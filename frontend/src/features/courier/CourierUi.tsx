@@ -2,10 +2,10 @@ import { Button } from '@/shared/ui/Button'
 import { messageOf } from '@/features/auth/errors'
 import { ApiError } from '@/shared/api/client'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function Loading() {
-  const { t } = useI18n()
-  return <p className="cr-muted" role="status">{t('Загрузка…')}</p>
+  return <Skeleton variant="list" />
 }
 
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {

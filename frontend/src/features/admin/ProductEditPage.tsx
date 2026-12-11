@@ -9,6 +9,8 @@ import { Select } from '@/shared/ui/Select'
 import { adminApi, type AdminProduct, type VariantDraft } from './adminApi'
 import { slugify } from './slugify'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 
 interface Row { key: string; id?: string; sku: string; name: string; price: string; oldPrice: string; weight: string; qty: string; active: boolean; options: string }
@@ -115,7 +117,7 @@ export function ProductEditPage() {
     setErr(''); save.mutate()
   }
 
-  if (!isNew && prod.isPending) return <p aria-busy="true">{t('Загрузка…')}</p>
+  if (!isNew && prod.isPending) return <Skeleton variant="form" />
   if (!isNew && prod.isError) return <p role="alert" className="form-error">{messageOf(prod.error)}</p>
 
   return (
@@ -209,7 +211,7 @@ export function ProductEditPage() {
                     <button type="button" className="adm-linkbtn" disabled={delImg.isPending} onClick={() => delImg.mutate(u)}>{t('Удалить')}</button>
                   </figure>
                 ))}
-                {images.length === 0 && <p className="adm-muted">{t('Фото пока нет.')}</p>}
+                {images.length === 0 && <Empty icon="box">{t('Фото пока нет.')}</Empty>}
               </div>
               <label className="btn btn-secondary adm-upload">
                 {upload.isPending ? t('Загрузка…') : t('Загрузить фото')}
@@ -222,7 +224,7 @@ export function ProductEditPage() {
 
         {err && <p role="alert" className="form-error">{err}</p>}
         {saved && <p role="status" className="adm-muted">{t('Сохранено.')}</p>}
-        <div className="acc-actions"><Button type="submit" disabled={save.isPending}>{isNew ? t('Создать товар') : t('Сохранить')}</Button></div>
+        <div className="acc-actions"><Button type="submit" aria-busy={save.isPending} disabled={save.isPending}>{isNew ? t('Создать товар') : t('Сохранить')}</Button></div>
       </form>
     </>
   )

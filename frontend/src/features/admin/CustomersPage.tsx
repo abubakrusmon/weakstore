@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 export function CustomersPage() {
   const { t } = useI18n()
@@ -34,9 +36,9 @@ export function CustomersPage() {
         <label className="co-choice"><input type="checkbox" checked={blocked} onChange={(e) => { setBlocked(e.target.checked); setPage(1) }} />{' '}{t('Только заблокированные')}</label>
       </div>
       {err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Покупатели не найдены.')}</p> : (
+      {q.data && (q.data.items.length === 0 ? <Empty icon="users">{t('Покупатели не найдены.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Имя')}</th><th>{t('Телефон')}</th><th>{t('Заказов')}</th><th>{t('Потрачено')}</th><th>{t('Последний вход')}</th><th></th></tr></thead>
@@ -65,18 +67,18 @@ export function CustomersPage() {
       )}
       {openId && (
         <section className="adm-panel" aria-label={t('Карточка покупателя')}>
-          {card.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+          {card.isPending && <Skeleton variant="form" />}
           {card.isError && <p role="alert" className="form-error">{messageOf(card.error)}</p>}
           {card.data && (
             <>
               <h2>{card.data.customer.name}</h2>
               {card.data.masked && <p className="adm-muted">{t('Контакты скрыты: нет права на просмотр персональных данных.')}</p>}
               <h2>{t('Адреса')}</h2>
-              {card.data.addresses.length === 0 ? <p className="adm-muted">{t('Адресов нет.')}</p> : (
+              {card.data.addresses.length === 0 ? <Empty icon="home">{t('Адресов нет.')}</Empty> : (
                 <ul className="adm-rows">{card.data.addresses.map((a) => <li key={a.id}><span>{a.text}</span>{a.isDefault && <span className="pill info">{t('Основной')}</span>}</li>)}</ul>
               )}
               <h2>{t('Заказы')}</h2>
-              {card.data.orders.length === 0 ? <p className="adm-muted">{t('Заказов нет.')}</p> : (
+              {card.data.orders.length === 0 ? <Empty icon="orders">{t('Заказов нет.')}</Empty> : (
                 <ul className="adm-rows">
                   {card.data.orders.map((o) => (
                     <li key={o.id}>

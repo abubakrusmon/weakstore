@@ -28,7 +28,7 @@ function Form({ rates }: { rates: Rates }) {
     <form className="adm-inline adm-tariffs" onSubmit={submit} noValidate>
       <Input label={t('За доставленный заказ, сом.')} inputMode="decimal" value={order} onChange={(e) => setOrder(e.target.value)} />
       <Input label={t('За недоставку, сом.')} inputMode="decimal" value={failed} onChange={(e) => setFailed(e.target.value)} />
-      <Button type="submit" variant="secondary" disabled={save.isPending}>{t('Сохранить тарифы')}</Button>
+      <Button type="submit" variant="secondary" aria-busy={save.isPending} disabled={save.isPending}>{t('Сохранить тарифы')}</Button>
       {save.isSuccess && !err && <span role="status" className="adm-muted">{t('Сохранено.')}</span>}
       <FormError text={err} />
     </form>

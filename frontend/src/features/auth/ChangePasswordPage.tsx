@@ -89,7 +89,7 @@ export function ChangePasswordPage() {
         <Input label={t('Повторите пароль')} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         <p className="form-info">{t('Не короче {n} символов и не такой, как текущий.', { n: MIN_LENGTH })}</p>
         {problem && <p role="alert" className="form-error">{problem}</p>}
-        <Button type="submit" full disabled={change.isPending}>{t('Сменить пароль')}</Button>
+        <Button type="submit" full aria-busy={change.isPending} disabled={change.isPending}>{t('Сменить пароль')}</Button>
       </form>
       <div className="links">
         {mustChangePassword ? <span /> : <Link to={home}>{t('Назад')}</Link>}

@@ -7,6 +7,7 @@ import { messageOf } from '@/features/auth/errors'
 import { courierApi, distanceLabel, dushanbeTime, hhmm, mapsLink, routeLink, type RouteStop } from './courierApi'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Empty } from '@/shared/ui/Empty'
 
 export function CourierRoutePage() {
   const { t } = useI18n()
@@ -44,7 +45,7 @@ export function CourierRoutePage() {
     <>
       <h1 className="cr-h">{t('Маршрут')}</h1>
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
-      {stops.length === 0 ? <p className="cr-empty">{t('Активных заказов нет.')}</p> : (
+      {stops.length === 0 ? <Empty icon="orders">{t('Активных заказов нет.')}</Empty> : (
         <>
           <p className="cr-muted">
             {q.data.isManual ? t('Порядок задан вами.') : t('Порядок подобран автоматически.')}
@@ -80,7 +81,7 @@ export function CourierRoutePage() {
             <>
               <p className="cr-muted">{t('Время и расстояния пересчитаются после сохранения.')}</p>
               <div className="cr-row">
-                <Button disabled={save.isPending} onClick={() => save.mutate(ids)}>{t('Сохранить порядок')}</Button>
+                <Button aria-busy={save.isPending} disabled={save.isPending} onClick={() => save.mutate(ids)}>{t('Сохранить порядок')}</Button>
                 <Button variant="secondary" disabled={save.isPending} onClick={() => { setDraft(null); save.reset() }}>{t('Отменить изменения')}</Button>
               </div>
             </>

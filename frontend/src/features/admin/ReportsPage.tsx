@@ -8,6 +8,7 @@ import { money } from '@/shared/lib/format'
 import { useI18n } from '@/shared/i18n/I18n'
 import { REPORT_TABS, reportsApi, type ValueType } from './reportsApi'
 import { FormError, QueryState } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
@@ -38,13 +39,13 @@ export function ReportsPage() {
   const q = useQuery({ queryKey: ['adm-report', type, from, to], queryFn: () => reportsApi.get(type, from, to), enabled: !!type && valid, retry: false })
   const excel = useMutation({ mutationFn: () => reportsApi.export(type, from, to) })
 
-  if (tabs.length === 0) return <><h1>{t('Отчёты')}</h1><p className="adm-muted">{t('Нет доступных отчётов.')}</p></>
+  if (tabs.length === 0) return <><h1>{t('Отчёты')}</h1><Empty icon="chart">{t('Нет доступных отчётов.')}</Empty></>
 
   return (
     <>
       <div className="adm-head">
         <h1>{t('Отчёты')}</h1>
-        {can('reports.export') && <Button disabled={!valid || excel.isPending} onClick={() => excel.mutate()}>{t('Скачать Excel')}</Button>}
+        {can('reports.export') && <Button aria-busy={excel.isPending} disabled={!valid || excel.isPending} onClick={() => excel.mutate()}>{t('Скачать Excel')}</Button>}
       </div>
       <div className="adm-seg" role="group" aria-label={t('Вид отчёта')}>
         {tabs.map((x) => (
@@ -80,7 +81,7 @@ export function ReportsPage() {
           {q.data.tables.map((table) => (
             <section key={table.key} className="adm-list" aria-label={table.title}>
               <h2>{table.title}</h2>
-              {table.rows.length === 0 ? <p className="adm-muted">{t('Нет данных за период.')}</p> : (
+              {table.rows.length === 0 ? <Empty icon="chart">{t('Нет данных за период.')}</Empty> : (
                 <div className="adm-table-wrap">
                   <table className="adm-table">
                     <thead><tr>{table.columns.map((c) => <th key={c.key}>{c.title}</th>)}</tr></thead>

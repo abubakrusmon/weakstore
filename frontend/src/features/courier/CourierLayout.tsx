@@ -5,10 +5,12 @@ import { Button } from '@/shared/ui/Button'
 import { useAuth } from '@/features/auth/AuthContext'
 import { Icon } from '@/features/admin/icons'
 import { LangMenu } from '@/app/LangMenu'
+import { useTheme } from '@/shared/lib/theme'
 import { courierApi, stateLabel } from './courierApi'
 import { resetNet, useNet } from './net'
 import './courier.css'
 import { useI18n } from '@/shared/i18n/I18n'
+import '@/shared/ui/panel.css'
 
 const PING_MS = 45_000
 const GEO_HINT_KEY = 'wk_geo_hint'
@@ -40,6 +42,7 @@ export function CourierLayout() {
   useState(() => qc.setQueryDefaults(['courier'], { networkMode: 'always', refetchOnReconnect: true }))
   const net = useNet()
   const [geoHint, setGeoHint] = useState(false)
+  const { theme, toggle } = useTheme()
   const [onDenied] = useState(() => () => { if (!hintSeen()) { rememberHint(); setGeoHint(true) } })
   useEffect(() => resetNet, [])
   const shift = useQuery({ queryKey: ['courier', 'shift'], queryFn: courierApi.shift, refetchInterval: 60_000 })
@@ -64,6 +67,9 @@ export function CourierLayout() {
         </div>
         <div className="cr-top-side">
           <span className={'cr-chip s-' + state} role="status">{t(stateLabel[state])}</span>
+          <button type="button" className="cr-theme" aria-label={theme === 'dark' ? t('Включить светлую тему') : t('Включить тёмную тему')} onClick={toggle}>
+            <span key={theme}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} /></span>
+          </button>
           <LangMenu />
           <Link to="/courier/notifications" className="cr-bell" aria-label={unread ? t('Уведомления, непрочитанных: {n}', { n: unread }) : t('Уведомления')}>
             <Icon name="bell" size={22} />

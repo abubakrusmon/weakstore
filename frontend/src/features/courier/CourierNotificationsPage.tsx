@@ -6,6 +6,7 @@ import { courierApi, dushanbeTime } from './courierApi'
 import { PushButton } from '@/shared/ui/PushButton'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Empty } from '@/shared/ui/Empty'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Asia/Dushanbe' })
 
@@ -28,7 +29,7 @@ export function CourierNotificationsPage() {
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
       {q.data.unread > 0 && <Button variant="secondary" full disabled={read.isPending} onClick={() => read.mutate(undefined)}>{t('Прочитать все')}</Button>}
       {read.isError && <p className="cr-err" role="alert">{messageOf(read.error)}</p>}
-      {q.data.items.length === 0 && <p className="cr-empty">{t('Уведомлений пока нет.')}</p>}
+      {q.data.items.length === 0 && <Empty icon="bell">{t('Уведомлений пока нет.')}</Empty>}
       <ul className="cr-list cr-feed">
         {q.data.items.map((n) => (
           <li key={n.id} className={'cr-card' + (n.isRead ? '' : ' unread')}>

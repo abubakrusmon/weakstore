@@ -8,6 +8,8 @@ import { Select } from '@/shared/ui/Select'
 import { money } from '@/shared/lib/format'
 import { adminApi, type Slot, type Zone } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
@@ -62,7 +64,7 @@ function ZoneForm({ zone, onDone }: { zone: Zone | null; onDone: () => void }) {
         </>
       )}
       {err && <p role="alert" className="form-error">{err}</p>}
-      <div className="acc-actions"><Button type="submit" disabled={save.isPending}>{t('Сохранить')}</Button><Button variant="secondary" onClick={onDone}>{t('Отмена')}</Button></div>
+      <div className="acc-actions"><Button type="submit" aria-busy={save.isPending} disabled={save.isPending}>{t('Сохранить')}</Button><Button variant="secondary" onClick={onDone}>{t('Отмена')}</Button></div>
     </form>
   )
 }
@@ -108,11 +110,11 @@ function Slots({ zones }: { zones: Zone[] }) {
         <input type="time" aria-label={t('Слот с')} value={n.from} onChange={(e) => setN({ ...n, from: e.target.value })} />
         <input type="time" aria-label={t('Слот до')} value={n.to} onChange={(e) => setN({ ...n, to: e.target.value })} />
         <input type="number" min={1} aria-label={t('Вместимость слота')} value={n.cap} onChange={(e) => setN({ ...n, cap: e.target.value })} />
-        <Button type="submit" disabled={create.isPending}>{t('Добавить слот')}</Button>
+        <Button type="submit" aria-busy={create.isPending} disabled={create.isPending}>{t('Добавить слот')}</Button>
       </form>
       {err && <p role="alert" className="form-error">{err}</p>}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && q.data.length === 0 && <p className="adm-muted">{t('На выбранные даты слотов нет.')}</p>}
+      {q.data && q.data.length === 0 && <Empty icon="today">{t('На выбранные даты слотов нет.')}</Empty>}
       {[...byDate.entries()].map(([date, list]) => (
         <div key={date}>
           <h2>{new Date(date + 'T00:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' })}</h2>
@@ -169,9 +171,9 @@ export function ZonesPage() {
       </div>
       {editing && <ZoneForm zone={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       {err && <p role="alert" className="form-error">{err}</p>}
-      {zq.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {zq.isPending && <Skeleton variant="table" />}
       {zq.isError && <p role="alert" className="form-error">{messageOf(zq.error)}</p>}
-      {zq.data && (zones.length === 0 ? <p className="adm-muted">{t('Зон пока нет.')}</p> : (
+      {zq.data && (zones.length === 0 ? <Empty icon="route">{t('Зон пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Зона')}</th><th>{t('Доставка')}</th><th>{t('Бесплатно от')}</th><th>{t('Минимум')}</th><th>{t('Статус')}</th>{manage && <th></th>}</tr></thead>

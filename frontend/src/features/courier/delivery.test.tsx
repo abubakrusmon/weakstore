@@ -57,7 +57,7 @@ describe('курьер: цены, частичная доставка и фот�
   it('photoRequired: без фото вручить нельзя, с фото можно', async () => {
     open({ ...paid, photoRequired: true, photoRequiredFor: ['delivered', 'partial', 'failed'] })
     await userEvent.click(await screen.findByRole('button', { name: 'Вручить заказ' }))
-    await userEvent.type(screen.getByLabelText('Код подтверждения'), '1234')
+    await userEvent.type(screen.getByLabelText('Код подтверждения'), '123456')
     expect(screen.getByRole('button', { name: 'Подтвердить вручение' })).toBeDisabled()
     expect(screen.getByText('Сначала сделайте фото вручения.')).toBeInTheDocument()
   })
@@ -65,19 +65,35 @@ describe('курьер: цены, частичная доставка и фот�
   it('по умолчанию фото нужно, только если оставил без передачи в руки', async () => {
     open(paid)
     await userEvent.click(await screen.findByRole('button', { name: 'Вручить заказ' }))
-    await userEvent.type(screen.getByLabelText('Код подтверждения'), '1234')
+    await userEvent.type(screen.getByLabelText('Код подтверждения'), '123456')
     expect(screen.getByRole('button', { name: 'Подтвердить вручение' })).toBeEnabled()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Оставил без передачи в руки' }))
+    expect(screen.getByRole('button', { name: 'Подтвердить вручение' })).toBeDisabled()
+  })
+
+  it('у заказа со старым 4-значным кодом хватает четырёх цифр, у нового нужно шесть', async () => {
+    open({ ...paid, codeLength: 4 })
+    await userEvent.click(await screen.findByRole('button', { name: 'Вручить заказ' }))
+    expect(screen.getByText(/назвать 4-значный код из письма/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Код подтверждения'), '1234')
+    expect(screen.getByRole('button', { name: 'Подтвердить вручение' })).toBeEnabled()
+  })
+
+  it('по умолчанию код шестизначный', async () => {
+    open(paid)
+    await userEvent.click(await screen.findByRole('button', { name: 'Вручить заказ' }))
+    expect(screen.getByText(/назвать 6-значный код из письма/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Код подтверждения'), '1234')
     expect(screen.getByRole('button', { name: 'Подтвердить вручение' })).toBeDisabled()
   })
 
   it('код delivery_photo_required объясняется понятно', async () => {
     const calls = open({ ...paid, photoCount: 1 }, { 'POST /courier/orders/o1/status': () => fail('x', 409, 'delivery_photo_required') })
     await userEvent.click(await screen.findByRole('button', { name: 'Вручить заказ' }))
-    await userEvent.type(screen.getByLabelText('Код подтверждения'), '1234')
+    await userEvent.type(screen.getByLabelText('Код подтверждения'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Подтвердить вручение' }))
     expect(await screen.findByText(/Нужно фото вручения/)).toBeInTheDocument()
-    expect(calls.find((c) => c.url.endsWith('/status'))?.body).toEqual({ status: 'delivered', code: '1234' })
+    expect(calls.find((c) => c.url.endsWith('/status'))?.body).toEqual({ status: 'delivered', code: '123456' })
   })
 })
 

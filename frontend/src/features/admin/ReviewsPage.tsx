@@ -5,6 +5,8 @@ import { messageOf } from '@/features/auth/errors'
 import { dateTime } from '@/shared/lib/format'
 import { adminApi, type AdminReview } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 const label = (s: string) => ({ Pending: 'На модерации', Published: 'Опубликован', Rejected: 'Отклонён', Hidden: 'Скрыт' })[s] ?? s
 const tone = (s: string) => (s === 'Published' ? 'ok' : s === 'Pending' ? 'warn' : 'bad')
@@ -34,9 +36,9 @@ export function ReviewsPage() {
         </Select>
       </div>
       {err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && q.data.items.length === 0 && <p className="adm-muted">{t('Отзывов нет.')}</p>}
+      {q.data && q.data.items.length === 0 && <Empty icon="receipt">{t('Отзывов нет.')}</Empty>}
       <div className="adm-list">
         {q.data?.items.map((r) => (
           <article key={r.id} className="adm-panel" aria-label={`${t('Отзыв')}: ${r.productName}`}>

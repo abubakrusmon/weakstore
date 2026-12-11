@@ -54,3 +54,22 @@
 .theme-btn { transition: transform .5s ease; }
 .theme-btn:active { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .theme-fade, .theme-fade * { transition: none !important; } }
+
+/* --- движение, тени и цвета статусов: одно место для всех панелей --- */
+:root {
+  --ease-out: cubic-bezier(.22,.61,.36,1); --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  --dur-fast: 140ms; --dur: 220ms; --dur-slow: 360ms;
+  --shadow-1: 0 1px 2px rgba(16,24,40,.05), 0 2px 8px rgba(16,24,40,.05);
+  --shadow-2: 0 4px 10px rgba(16,24,40,.07), 0 12px 28px rgba(16,24,40,.10);
+  --shadow-3: 0 8px 16px rgba(16,24,40,.10), 0 20px 44px rgba(16,24,40,.18);
+  /* тёмный текст статусов читается на светлой подложке */
+  --st-ok: #166534; --st-warn: #8a4b00; --st-bad: #b91c1c; --st-info: #1d4ed8;
+}
+[data-theme='dark'] {
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 10px 28px rgba(0,0,0,.45); --shadow-3: 0 18px 44px rgba(0,0,0,.6);
+  --st-ok: #4ade80; --st-warn: #fbbf24; --st-bad: #fca5a5; --st-info: #8db8ff;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px) scale(.96); } }
+@keyframes spin { to { transform: rotate(360deg); } }

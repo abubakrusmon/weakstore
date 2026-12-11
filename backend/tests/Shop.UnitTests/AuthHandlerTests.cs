@@ -368,6 +368,34 @@ public class PasswordResetTests
     }
 
     [Fact]
+    public async Task VerifyResetCode_DoesNotSpendCode_AndSharesAttemptLimit()
+    {
+        using var env = new Env();
+        await env.AddUser(UserType.Customer, "a@x.ru");
+        await env.Forgot.Handle(new ForgotPasswordCommand("a@x.ru"), default);
+        var good = env.Email.LastToken();
+        var bad = good == "111111" ? "222222" : "111111";
+
+        // Верный код можно проверять сколько угодно: он не расходуется.
+        for (var i = 0; i < 7; i++)
+            Assert.True((await env.VerifyReset.Handle(new VerifyResetCodeCommand("a@x.ru", good), default)).IsSuccess);
+
+        for (var i = 0; i < 5; i++)
+            Assert.False((await env.VerifyReset.Handle(new VerifyResetCodeCommand("a@x.ru", bad), default)).IsSuccess);
+        // Пять неверных вводов при проверке сжигают код и для смены пароля.
+        Assert.False((await env.VerifyReset.Handle(new VerifyResetCodeCommand("a@x.ru", good), default)).IsSuccess);
+        Assert.False((await env.Reset.Handle(new ResetPasswordCommand("a@x.ru", good, "NewPassword1"), default)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task VerifyResetCode_ForUnknownEmail_LooksLikeWrongCode()
+    {
+        using var env = new Env();
+        var r = await env.VerifyReset.Handle(new VerifyResetCodeCommand("nobody@x.ru", "123456"), default);
+        Assert.Equal("reset_invalid", r.Error!.Code);
+    }
+
+    [Fact]
     public async Task Forgot_ForUnknownEmail_SucceedsSilently()
     {
         using var env = new Env();

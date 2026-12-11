@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import './select.css'
+import { usePresence } from '@/shared/lib/motion'
 
 interface Opt { value: string; label: ReactNode }
 
@@ -31,6 +32,7 @@ export function Select({ value, onChange, children, id, className = '', disabled
   const [active, setActive] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const listId = useId()
+  const { shown, leaving } = usePresence(open, 140)
   const cur = opts.find((o) => o.value === value) ?? opts[0]
 
   useEffect(() => {
@@ -65,8 +67,8 @@ export function Select({ value, onChange, children, id, className = '', disabled
         <span className="sel-val">{cur?.label}</span>
         <svg className="sel-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
-      {open && (
-        <ul className="sel-list" role="listbox" id={listId}>
+      {shown && (
+        <ul className={'sel-list' + (leaving ? ' leaving' : '')} role="listbox" id={listId} aria-hidden={leaving || undefined}>
           {opts.map((o, i) => (
             <li
               key={o.value + i} role="option" aria-selected={o.value === value}

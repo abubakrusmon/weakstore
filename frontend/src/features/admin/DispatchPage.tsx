@@ -8,6 +8,8 @@ import { Select } from '@/shared/ui/Select'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, courierStatusLabel, transportLabel, type DispatchOrder, type LiveCourier } from './adminApi'
 import { useI18n, type Translate } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 const ago = (iso: string | null, t: Translate) => {
   if (!iso) return t('нет данных')
@@ -57,7 +59,7 @@ export function DispatchPage() {
   return (
     <>
       <div className="adm-head"><h1>{t('Диспетчерская')}</h1><span className="adm-muted">{t('Обновляется каждые 15 секунд')}</span></div>
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
       {d && (
         <>
@@ -67,7 +69,7 @@ export function DispatchPage() {
               <ul className="adm-rows">{d.unassigned.map((o) => <OrderRow key={o.id} o={o} couriers={d.couriers} fromCourier={null} />)}</ul>
             )}
           </section>
-          {d.couriers.length === 0 && <p className="adm-muted">{t('Курьеров на смене нет.')}</p>}
+          {d.couriers.length === 0 && <Empty icon="courier">{t('Курьеров на смене нет.')}</Empty>}
           <div className="adm-two">
             {d.couriers.map((c) => (
               <section key={c.id} className="adm-panel" aria-label={t('Курьер {name}', { name: c.name })}>
@@ -81,7 +83,7 @@ export function DispatchPage() {
                     : t('Геопозиция не передаётся')}
                   {c.locationSuspicious && <> <span className="pill warn">{t('Подозрительная геопозиция')}</span></>}
                 </div>
-                {c.orders.length === 0 ? <p className="adm-muted">{t('Активных заказов нет.')}</p> : (
+                {c.orders.length === 0 ? <Empty icon="orders">{t('Активных заказов нет.')}</Empty> : (
                   <ul className="adm-rows">{c.orders.map((o) => <OrderRow key={o.id} o={o} couriers={d.couriers} fromCourier={c.id} />)}</ul>
                 )}
               </section>

@@ -12,6 +12,7 @@ import { adminApi } from './adminApi'
 import { courierAdminApi, type Shift, type ShiftInput } from './courierAdminApi'
 import { useCrud } from './useCrud'
 import { Choice, FormActions, FormError, QueryState } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 function Cash({ courierId, debt }: { courierId: string; debt: number }) {
   const { t } = useI18n()
@@ -33,7 +34,7 @@ function Cash({ courierId, debt }: { courierId: string; debt: number }) {
   return (
     <form className="adm-inline adm-tariffs" onSubmit={submit} noValidate aria-label={t('Приём наличных')}>
       <Input label={t('Принять наличные, сом.')} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <Button type="submit" disabled={take.isPending || debt <= 0}>{t('Принять')}</Button>
+      <Button type="submit" aria-busy={take.isPending} disabled={take.isPending || debt <= 0}>{t('Принять')}</Button>
       {take.data && <span role="status" className="adm-muted">{t('Принято {sum}.', { sum: money(take.data.accepted) })}</span>}
       <FormError text={err} />
     </form>
@@ -124,7 +125,7 @@ function ScheduleBlock({ id }: { id: string }) {
         onSave={(v) => c.save.mutate(v)} onCancel={() => c.open(null)} onError={c.setErr} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('На ближайшие 30 дней смен нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="today">{t('На ближайшие 30 дней смен нет.')}</Empty> : (
         <ul className="adm-rows">
           {c.q.data.map((s) => {
             const label = `${s.date} ${hhmm(s.from)}–${hhmm(s.to)}`

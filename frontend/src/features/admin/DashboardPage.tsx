@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -8,8 +8,19 @@ import { money } from '@/shared/lib/format'
 import { adminApi } from './adminApi'
 import { Icon } from './icons'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
+import { useCountUp } from '@/shared/lib/motion'
 
-function Stat({ tone, icon, label, value }: { tone: string; icon: string; label: string; value: string | number }) {
+const whole = (n: number) => String(n)
+
+/** Число, набегающее от нуля. Пока идёт набег, показываем целые; в конце — точное значение. */
+function CountUp({ value, animate, format = whole }: { value: number; animate: boolean; format?: (n: number) => string }) {
+  const part = useCountUp(animate)
+  return <>{format(part === 1 ? value : Math.round(value * part))}</>
+}
+
+function Stat({ tone, icon, label, value }: { tone: string; icon: string; label: string; value: ReactNode }) {
   return (
     <div className="adm-stat">
       <span className={`adm-ic ${tone}`}><Icon name={icon} /></span>
@@ -34,6 +45,9 @@ export function DashboardPage() {
     enabled: can('orders.view'), retry: false, refetchInterval: 60_000,
   })
   const d = q.data
+  const counted = useRef(false)
+  useEffect(() => { if (d) counted.current = true }, [d])
+  const num = (value: number, format?: (n: number) => string) => <CountUp value={value} animate={!counted.current} format={format} />
   const statuses: [string, number][] = !d ? [] : Array.isArray(d.byStatus) ? d.byStatus.map((s) => [s.status, s.count]) : Object.entries(d.byStatus ?? {})
   const maxRev = Math.max(1, ...(d?.days ?? []).map((x) => x.revenue ?? x.orders))
   const hasRev = d?.revenue != null
@@ -52,19 +66,19 @@ export function DashboardPage() {
         <div className="adm-notice" role="status">{t('Ваш доступ пока ограничен: разделы появятся, когда супер-админ выдаст вам права (роли).')}</div>
       )}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.isPending && can('orders.view') && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && can('orders.view') && <Skeleton variant="cards" />}
       {d && (
         <>
           <div className="adm-cards">
-            <Stat tone="blue" icon="orders" label={t('Заказов за период')} value={d.orders} />
-            <Stat tone="green" icon="today" label={t('Доставлено')} value={d.delivered} />
-            <Stat tone="red" icon="alert" label={t('Отменено / не доставлено')} value={`${d.cancelled} / ${d.notDelivered}`} />
-            {hasRev && <Stat tone="amber" icon="money" label={t('Выручка')} value={money(d.revenue ?? 0)} />}
-            {d.averageCheck != null && <Stat tone="violet" icon="receipt" label={t('Средний чек')} value={money(Math.round(d.averageCheck))} />}
-            {d.onTimeShare != null && <Stat tone="cyan" icon="courier" label={t('Доставлено в срок')} value={`${Math.round(d.onTimeShare * 100)}%`} />}
-            {d.couriersOnShift != null && <Stat tone="cyan" icon="courier" label={t('Курьеров на смене')} value={d.couriersOnShift.length} />}
-            {d.lowStock != null && <Stat tone="red" icon="box" label={t('Заканчивается на складе')} value={d.lowStock.length} />}
-            {d.pendingReviews != null && <Stat tone="violet" icon="log" label={t('Отзывов на модерации')} value={d.pendingReviews} />}
+            <Stat tone="blue" icon="orders" label={t('Заказов за период')} value={num(d.orders)} />
+            <Stat tone="green" icon="today" label={t('Доставлено')} value={num(d.delivered)} />
+            <Stat tone="red" icon="alert" label={t('Отменено / не доставлено')} value={<>{num(d.cancelled)} / {num(d.notDelivered)}</>} />
+            {hasRev && <Stat tone="amber" icon="money" label={t('Выручка')} value={num(d.revenue ?? 0, money)} />}
+            {d.averageCheck != null && <Stat tone="violet" icon="receipt" label={t('Средний чек')} value={num(Math.round(d.averageCheck), money)} />}
+            {d.onTimeShare != null && <Stat tone="cyan" icon="courier" label={t('Доставлено в срок')} value={num(Math.round(d.onTimeShare * 100), (n) => `${n}%`)} />}
+            {d.couriersOnShift != null && <Stat tone="cyan" icon="courier" label={t('Курьеров на смене')} value={num(d.couriersOnShift.length)} />}
+            {d.lowStock != null && <Stat tone="red" icon="box" label={t('Заканчивается на складе')} value={num(d.lowStock.length)} />}
+            {d.pendingReviews != null && <Stat tone="violet" icon="log" label={t('Отзывов на модерации')} value={num(d.pendingReviews)} />}
           </div>
 
           <div className="adm-two">
@@ -84,19 +98,19 @@ export function DashboardPage() {
             </section>
             <section className="adm-panel" aria-label={t('Заказы по статусам')}>
               <h2>{t('Статусы заказов')}</h2>
-              {statuses.length === 0 ? <p className="adm-muted">{t('Заказов пока нет.')}</p> : (
+              {statuses.length === 0 ? <Empty icon="orders">{t('Заказов пока нет.')}</Empty> : (
                 <ul className="adm-rows">{statuses.map(([s, n]) => <li key={s}><span>{t(statusLabel(s))}</span><strong>{n}</strong></li>)}</ul>
               )}
             </section>
             <section className="adm-panel" aria-label={t('Популярные товары')}>
               <h2>{t('Популярные товары')}</h2>
-              {d.topProducts.length === 0 ? <p className="adm-muted">{t('Данных пока нет.')}</p> : (
+              {d.topProducts.length === 0 ? <Empty icon="chart">{t('Данных пока нет.')}</Empty> : (
                 <ul className="adm-rows">{d.topProducts.slice(0, 6).map((p) => <li key={p.productId}><span>{p.name}</span><strong>{t('{n} шт.', { n: p.quantity })}</strong></li>)}</ul>
               )}
             </section>
             <section className="adm-panel" aria-label={t('Проблемные заказы')}>
               <h2>{t('Требуют внимания')}</h2>
-              {d.problemOrders.length === 0 ? <p className="adm-muted">{t('Проблемных заказов нет.')}</p> : (
+              {d.problemOrders.length === 0 ? <Empty icon="alert">{t('Проблемных заказов нет.')}</Empty> : (
                 <ul className="adm-rows">
                   {d.problemOrders.slice(0, 8).map((o) => (
                     <li key={o.id}><Link to={`/admin/orders/${o.id}`} className="acc-link">№{o.number}</Link><span className="pill warn">{t(reasonLabel(o.reason))}</span></li>

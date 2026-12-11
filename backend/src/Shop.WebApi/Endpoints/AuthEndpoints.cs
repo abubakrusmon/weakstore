@@ -22,6 +22,7 @@ public static class AuthEndpoints
     public sealed record OtpVerifyBody(string Phone, string Code, string? GuestToken);
     public sealed record ForgotBody(string Email);
     public sealed record ResetBody(string Email, string Code, string NewPassword);
+    public sealed record VerifyCodeBody(string Email, string Code);
     public sealed record ProfileBody(string Name, string? Email);
     public sealed record DeleteAccountBody(string? Password);
 
@@ -92,6 +93,8 @@ public static class AuthEndpoints
         // Сброс пароля по ссылке из письма.
         g.MapPost("/password/forgot", (ForgotBody b, IHandler<ForgotPasswordCommand, Unit> h, CancellationToken ct) => h.Run(new ForgotPasswordCommand(b.Email), ct))
             .AllowAnonymous().RequireRateLimiting(RateLimits.Otp);
+        g.MapPost("/password/verify-code", (VerifyCodeBody b, IHandler<VerifyResetCodeCommand, Unit> h, CancellationToken ct) => h.Run(new VerifyResetCodeCommand(b.Email, b.Code), ct))
+            .AllowAnonymous().RequireRateLimiting("auth");
         g.MapPost("/password/reset", (ResetBody b, IHandler<ResetPasswordCommand, Unit> h, CancellationToken ct) => h.Run(new ResetPasswordCommand(b.Email, b.Code, b.NewPassword), ct))
             .AllowAnonymous().RequireRateLimiting("auth");
 

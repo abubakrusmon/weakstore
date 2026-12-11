@@ -527,33 +527,65 @@ public sealed class ForgotPasswordHandler(IAppDbContext db, ITokenService tokens
     }
 }
 
+public sealed record VerifyResetCodeCommand(string Email, string Code);
+
+/// <summary>
+/// Проверка кода из письма до ввода нового пароля. Код не расходуется; неверный ввод считается той же попыткой,
+/// что и при смене пароля, поэтому подбирать код через этот шаг не легче.
+/// </summary>
+public sealed class VerifyResetCodeHandler(IAppDbContext db, ITokenService tokens) : IHandler<VerifyResetCodeCommand, Unit>
+{
+    public async Task<Result<Unit>> Handle(VerifyResetCodeCommand r, CancellationToken ct)
+    {
+        var (_, token, matches) = await ResetCode.CheckAsync(db, tokens, r.Email, r.Code, ct);
+        if (token is null) return ResetCode.Invalid;
+        if (matches) return Unit.Value;
+
+        token.RegisterAttempt();
+        await db.SaveChangesAsync(ct);
+        return ResetCode.Invalid;
+    }
+}
+
+internal static class ResetCode
+{
+    public static readonly Error Invalid = Errors.Validation("Неверный или просроченный код.", "reset_invalid");
+
+    /// <summary>Действующий код пользователя и совпал ли он с введённым. Без token — проверять нечего.</summary>
+    public static async Task<(User? User, PasswordResetToken? Token, bool Matches)> CheckAsync(
+        IAppDbContext db, ITokenService tokens, string? email, string? input, CancellationToken ct)
+    {
+        var code = (input ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(email) || code.Length != 6 || !code.All(char.IsDigit)) return default;
+
+        var address = email.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.DeletedAt == null && u.Email == address, ct);
+        if (user is null) return default;
+
+        var token = await db.PasswordResetTokens.Where(t => t.UserId == user.Id && t.UsedAt == null)
+            .OrderByDescending(t => t.CreatedAt).FirstOrDefaultAsync(ct);
+        if (token is null || !token.IsActive(DateTime.UtcNow)) return default;
+
+        return (user, token, AuthHelper.ConstantEquals(tokens.HashToken($"reset:{user.Id}:{code}"), token.TokenHash));
+    }
+}
+
 public sealed record ResetPasswordCommand(string Email, string Code, string NewPassword);
 
 public sealed class ResetPasswordHandler(IAppDbContext db, ITokenService tokens, IPasswordHasher hasher, IAuditLogger audit)
     : IHandler<ResetPasswordCommand, Unit>
 {
-    private static readonly Error Invalid = Errors.Validation("Неверный или просроченный код.", "reset_invalid");
-
     public async Task<Result<Unit>> Handle(ResetPasswordCommand r, CancellationToken ct)
     {
         if (r.NewPassword is null || r.NewPassword.Length < 8) return Errors.Validation("Пароль должен быть не короче 8 символов.");
-        var code = (r.Code ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(r.Email) || code.Length != 6 || !code.All(char.IsDigit)) return Invalid;
-
-        var now = DateTime.UtcNow;
-        var address = r.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.DeletedAt == null && u.Email == address, ct);
-        if (user is null) return Invalid;
-
-        var token = await db.PasswordResetTokens.Where(t => t.UserId == user.Id && t.UsedAt == null)
-            .OrderByDescending(t => t.CreatedAt).FirstOrDefaultAsync(ct);
-        if (token is null || !token.IsActive(now)) return Invalid;
+        var (user, token, matches) = await ResetCode.CheckAsync(db, tokens, r.Email, r.Code, ct);
+        if (user is null || token is null) return ResetCode.Invalid;
 
         token.RegisterAttempt();
-        if (!AuthHelper.ConstantEquals(tokens.HashToken($"reset:{user.Id}:{code}"), token.TokenHash))
+        if (!matches)
         {
             await db.SaveChangesAsync(ct);
-            return Invalid;
+            return ResetCode.Invalid;
         }
 
         token.MarkUsed();

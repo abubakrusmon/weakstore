@@ -10,6 +10,7 @@ import { adminApi } from './adminApi'
 import { AccessEditor, Roles } from './AccessEditor'
 import { superApi, type FullAdmin } from './superApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function AdminsPage() {
   const { t } = useI18n()
@@ -61,12 +62,12 @@ export function AdminsPage() {
           <Roles templates={tq.data ?? []} value={roleIds} onChange={setRoleIds} />
           <Input label={t('Ваш пароль (подтверждение)')} type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
           {err && <p role="alert" className="form-error">{err}</p>}
-          <div className="acc-actions"><Button type="submit" disabled={create.isPending}>{t('Создать')}</Button><Button variant="secondary" onClick={() => { setOpen(false); setErr('') }}>{t('Отмена')}</Button></div>
+          <div className="acc-actions"><Button type="submit" aria-busy={create.isPending} disabled={create.isPending}>{t('Создать')}</Button><Button variant="secondary" onClick={() => { setOpen(false); setErr('') }}>{t('Отмена')}</Button></div>
         </form>
       )}
       {editing && <AccessEditor key={editing.id} admin={editing} admins={q.data ?? []} templates={tq.data ?? []} onDone={(m) => { setEditing(null); if (m) { setNotice(m); void refresh() } }} />}
       {!open && err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
       {q.data && (
         <div className="adm-table-wrap">

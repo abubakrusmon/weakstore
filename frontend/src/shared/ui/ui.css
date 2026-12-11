@@ -34,3 +34,25 @@
 .maintenance { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 80px 16px; }
 .maintenance h1 { margin: 0; }
 .push-box { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+/* --- скелетоны загрузки --- */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sk { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.sk-item { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.sk-bar { display: block; position: relative; overflow: hidden; max-width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.sk-bar::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 80%, transparent), transparent); animation: shimmer 1.3s infinite; }
+.sk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.sk-table { gap: 0; }
+.sk-table .sk-item { flex-direction: row; justify-content: space-between; border-radius: 0; border-bottom-width: 0; padding: 18px 16px; }
+.sk-table .sk-item:nth-child(2) { border-radius: 16px 16px 0 0; }
+.sk-table .sk-item:last-child { border-radius: 0 0 16px 16px; border-bottom-width: 1px; }
+.sk-form { max-width: 560px; }
+.sk-form .sk-item { padding: 0; border: 0; background: none; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk-bar::after { animation: none; } }
+
+/* --- пустые состояния --- */
+.nil { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; text-align: center; color: var(--text-3); border: 1px dashed var(--border-chip); border-radius: 16px; }
+.nil p { margin: 0; font-size: 14px; }
+.nil-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.adm-panel .empty, .adm-chat .nil { border: 0; padding: 14px 8px; }

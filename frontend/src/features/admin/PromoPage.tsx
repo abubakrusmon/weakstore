@@ -7,6 +7,8 @@ import { Input } from '@/shared/ui/Input'
 import { dateTime } from '@/shared/lib/format'
 import { adminApi, promoTypeLabel, type Promo } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 export function PromoPage() {
   const { t } = useI18n()
@@ -53,13 +55,13 @@ export function PromoPage() {
           <Input label={t('Минимальная сумма заказа')} inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />
           <Input label={t('Лимит использований')} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} />
           {err && <p role="alert" className="form-error">{err}</p>}
-          <div className="acc-actions"><Button type="submit" disabled={create.isPending}>{t('Создать')}</Button><Button variant="secondary" onClick={() => { setOpen(false); setErr('') }}>{t('Отмена')}</Button></div>
+          <div className="acc-actions"><Button type="submit" aria-busy={create.isPending} disabled={create.isPending}>{t('Создать')}</Button><Button variant="secondary" onClick={() => { setOpen(false); setErr('') }}>{t('Отмена')}</Button></div>
         </form>
       )}
       {!open && err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.length === 0 ? <p className="adm-muted">{t('Промокодов пока нет.')}</p> : (
+      {q.data && (q.data.length === 0 ? <Empty icon="tag">{t('Промокодов пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Код')}</th><th>{t('Скидка')}</th><th>{t('Мин. сумма')}</th><th>{t('Использован')}</th><th>{t('Действует до')}</th><th>{t('Статус')}</th><th></th></tr></thead>

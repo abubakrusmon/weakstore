@@ -6,6 +6,8 @@ import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { adminApi, type StockRow } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 function ReceiveCell({ r }: { r: StockRow }) {
   const { t } = useI18n()
@@ -54,9 +56,9 @@ export function StockPage() {
         <input aria-label={t('Поиск по складу')} placeholder={t('Название или SKU')} value={search} onChange={(e) => setSearch(e.target.value)} />
         <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Позиций не найдено.')}</p> : (
+      {q.data && (q.data.items.length === 0 ? <Empty icon="box">{t('Позиций не найдено.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Товар')}</th><th>SKU</th><th>{t('Склад')}</th><th>{t('Всего')}</th><th>{t('Резерв')}</th><th>{t('Доступно')}</th>{can('stock.adjust') && <th></th>}</tr></thead>

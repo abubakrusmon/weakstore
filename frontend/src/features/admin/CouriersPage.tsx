@@ -11,6 +11,8 @@ import { PhoneInput } from '@/shared/ui/PhoneInput'
 import { adminApi, courierStatusLabel, transportLabel, type Courier } from './adminApi'
 import { Tariffs } from './Tariffs'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 export function CouriersPage() {
   const { t } = useI18n()
@@ -71,15 +73,15 @@ export function CouriersPage() {
           </div>
           {err && <p role="alert" className="form-error">{err}</p>}
           <div className="acc-actions">
-            <Button type="submit" disabled={create.isPending}>{t('Создать')}</Button>
+            <Button type="submit" aria-busy={create.isPending} disabled={create.isPending}>{t('Создать')}</Button>
             <Button variant="secondary" onClick={() => { setOpen(false); setErr('') }}>{t('Отмена')}</Button>
           </div>
         </form>
       )}
       {!open && err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.length === 0 ? <p className="adm-muted">{t('Курьеров пока нет.')}</p> : (
+      {q.data && (q.data.length === 0 ? <Empty icon="courier">{t('Курьеров пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Имя')}</th><th>{t('Телефон')}</th><th>{t('Транспорт')}</th><th>{t('Статус')}</th><th>{t('Рейтинг')}</th>{manage && <th></th>}</tr></thead>

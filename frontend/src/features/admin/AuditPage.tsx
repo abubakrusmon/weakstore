@@ -6,6 +6,8 @@ import { dateTime } from '@/shared/lib/format'
 import { adminApi } from './adminApi'
 import { superApi } from './superApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 export function AuditPage() {
   const { t } = useI18n()
@@ -17,15 +19,15 @@ export function AuditPage() {
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1
   return (
     <>
-      <div className="adm-head"><h1>{t('Журнал действий')}</h1><Button disabled={csv.isPending} onClick={() => csv.mutate()}>{t('Скачать CSV')}</Button></div>
+      <div className="adm-head"><h1>{t('Журнал действий')}</h1><Button aria-busy={csv.isPending} disabled={csv.isPending} onClick={() => csv.mutate()}>{t('Скачать CSV')}</Button></div>
       {csv.isError && <p role="alert" className="form-error">{messageOf(csv.error)}</p>}
       <form className="adm-filters" onSubmit={(e) => { e.preventDefault(); setTerm(action.trim()); setPage(1) }}>
         <input aria-label={t('Действие')} placeholder={t('Например: order.refund')} value={action} onChange={(e) => setAction(e.target.value)} />
         <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Записей нет.')}</p> : (
+      {q.data && (q.data.items.length === 0 ? <Empty icon="log">{t('Записей нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Время')}</th><th>{t('Сотрудник')}</th><th>{t('Действие')}</th><th>{t('Объект')}</th><th>IP</th></tr></thead>

@@ -26,7 +26,9 @@ public sealed record CourierOrderDto(
     DateOnly? SlotDate, TimeOnly? SlotFrom, TimeOnly? SlotTo, DateTime? DueAt,
     DateTime? AcceptedAt, DateTime? PickedUpAt, DateTime? ArrivedAt, DateTime? DeliveredAt,
     int? DistanceMeters, int CodeAttemptsLeft, int ItemsCount, IReadOnlyList<CourierOrderItemDto> Items, int PhotoCount,
-    decimal Discount, decimal DeliveryPrice, bool PhotoRequired, IReadOnlyList<string> PhotoRequiredFor);
+    decimal Discount, decimal DeliveryPrice, bool PhotoRequired, IReadOnlyList<string> PhotoRequiredFor,
+    /// <summary>Сколько цифр в коде этого заказа: у оформленных раньше — 4, у новых — 6. Сам код курьеру не отдаётся.</summary>
+    int CodeLength);
 
 internal static class CourierRules
 {
@@ -76,7 +78,8 @@ internal static class CourierRules
                 o.Items.Select(i => new CourierOrderItemDto(i.VariantId, i.Sku, i.NameSnapshot, i.Quantity, i.DeliveredQuantity,
                     serials.Where(s => s.OrderItemId == i.Id).Select(s => s.Number).ToList(), i.UnitPrice, i.LineTotal)).ToList(),
                 photos.GetValueOrDefault(o.Id), o.Discount, o.DeliveryPrice,
-                !finished && photoMode == DeliveryPhotoRules.Always && photos.GetValueOrDefault(o.Id) == 0, finished ? [] : DeliveryPhotoRules.RequiredFor(photoMode));
+                !finished && photoMode == DeliveryPhotoRules.Always && photos.GetValueOrDefault(o.Id) == 0, finished ? [] : DeliveryPhotoRules.RequiredFor(photoMode),
+                o.DeliveryCode.Length);
         }).ToList();
     }
 }

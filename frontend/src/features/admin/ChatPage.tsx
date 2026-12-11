@@ -8,6 +8,7 @@ import { useI18n } from '@/shared/i18n/I18n'
 import { adminApi } from './adminApi'
 import { courierAdminApi } from './courierAdminApi'
 import { Choice, FormError, QueryState } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 /** Опрос — запасной вариант, если живое соединение недоступно. */
 const POLL_MS = 15_000
@@ -39,7 +40,7 @@ function Thread({ courierId, name }: { courierId: string; name: string }) {
       <h2>{name}</h2>
       <QueryState q={q} />
       <div className="adm-chat" role="log" aria-live="polite">
-        {q.data?.length === 0 && <p className="adm-muted">{t('Сообщений пока нет.')}</p>}
+        {q.data?.length === 0 && <Empty icon="chat">{t('Сообщений пока нет.')}</Empty>}
         {q.data?.map((m) => (
           <div key={m.id} className={'adm-msg' + (m.fromStaff ? ' mine' : '')}>
             <p>{m.text}</p>
@@ -50,7 +51,7 @@ function Thread({ courierId, name }: { courierId: string; name: string }) {
       </div>
       <form className="adm-chat-form" onSubmit={submit}>
         <textarea aria-label={t('Сообщение курьеру')} rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" disabled={send.isPending || !text.trim()}>{t('Отправить')}</Button>
+        <Button type="submit" aria-busy={send.isPending} disabled={send.isPending || !text.trim()}>{t('Отправить')}</Button>
       </form>
       <FormError text={send.isError ? messageOf(send.error) : ''} />
     </section>
@@ -78,7 +79,7 @@ export function ChatPage() {
             </Choice>
           )}
           <QueryState q={q} />
-          {q.data?.length === 0 && <p className="adm-muted">{t('Переписки пока нет.')}</p>}
+          {q.data?.length === 0 && <Empty icon="chat">{t('Переписки пока нет.')}</Empty>}
           <ul className="adm-rows">
             {q.data?.map((c) => (
               <li key={c.courierId}>

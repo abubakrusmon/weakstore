@@ -52,7 +52,7 @@ beforeEach(() => {
     if (url === '/courier/orders/o1/accept') { order = { ...order, acceptedAt: new Date().toISOString() }; return json(order) }
     if (url === '/courier/orders/o1/payment') { order = { ...order, collectedMethod: body.method, collectedAmount: 1100 }; return json(order) }
     if (url === '/courier/orders/o1/status') {
-      if (body.status === 'delivered' && body.code !== '1234') return json({ title: 'Неверный код', detail: 'Неверный код получения.', code: 'bad_delivery_code' }, 400)
+      if (body.status === 'delivered' && body.code !== '123456') return json({ title: 'Неверный код', detail: 'Неверный код получения.', code: 'bad_delivery_code' }, 400)
       order = { ...order, status: body.status === 'delivered' ? 'Delivered' : body.status === 'partial' ? 'PartiallyDelivered' : order.status }
       return json(order)
     }
@@ -102,6 +102,15 @@ describe('панель курьера', () => {
     expect(calls.some((c) => c.url === '/courier/orders/o1/accept' && c.method === 'POST')).toBe(true)
   })
 
+  it('переключает тёмную тему и запоминает выбор', async () => {
+    open('/courier')
+    await userEvent.click(await screen.findByRole('button', { name: 'Включить тёмную тему' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(localStorage.getItem('wk_theme')).toBe('dark')
+    await userEvent.click(screen.getByRole('button', { name: 'Включить светлую тему' }))
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+  })
+
   it('не даёт вручить, пока не получена оплата, и принимает код', async () => {
     order = mk({ status: 'OnTheWay', acceptedAt: 'x', arrivedAt: 'y' })
     open('/courier/orders/o1')
@@ -111,11 +120,11 @@ describe('панель курьера', () => {
     expect(await screen.findByText(/Получено:/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Вручить заказ' }))
     const sheet = await screen.findByRole('region', { name: 'Код получения' })
-    await userEvent.type(within(sheet).getByLabelText('Код подтверждения'), '0000')
+    await userEvent.type(within(sheet).getByLabelText('Код подтверждения'), '000000')
     await userEvent.click(within(sheet).getByRole('button', { name: 'Подтвердить вручение' }))
     expect(await screen.findByText('Неверный код получения.')).toBeInTheDocument()
     await userEvent.clear(within(sheet).getByLabelText('Код подтверждения'))
-    await userEvent.type(within(sheet).getByLabelText('Код подтверждения'), '1234')
+    await userEvent.type(within(sheet).getByLabelText('Код подтверждения'), '123456')
     await userEvent.click(within(sheet).getByRole('button', { name: 'Подтвердить вручение' }))
     expect(await screen.findByText(/Заказ завершён/)).toBeInTheDocument()
   })
@@ -176,7 +185,7 @@ describe('панель курьера: маршрут, звонок, фото, �
     await userEvent.click(await screen.findByRole('button', { name: 'Доставлено частично' }))
     const sheet = within(screen.getByRole('region', { name: 'Частичная доставка' }))
     await userEvent.click(sheet.getByRole('checkbox', { name: 'Вручено: Кабель' }))
-    await userEvent.type(sheet.getByLabelText('Код подтверждения'), '1234')
+    await userEvent.type(sheet.getByLabelText('Код подтверждения'), '123456')
     await userEvent.click(sheet.getByRole('button', { name: 'Подтвердить частичную доставку' }))
     expect(sheet.getByRole('alert')).toHaveTextContent('Укажите причину')
     expect(sent('/courier/orders/o1/status')).toHaveLength(0)
@@ -184,7 +193,7 @@ describe('панель курьера: маршрут, звонок, фото, �
     await userEvent.click(sheet.getByRole('button', { name: 'Подтвердить частичную доставку' }))
     expect(await screen.findByText(/Заказ завершён/)).toBeInTheDocument()
     expect(sent('/courier/orders/o1/status')[0].body).toEqual({
-      status: 'partial', reason: 'Не взял кабель', code: '1234',
+      status: 'partial', reason: 'Не взял кабель', code: '123456',
       deliveredItems: [{ variantId: 'v1', deliveredQuantity: 2 }, { variantId: 'v2', deliveredQuantity: 0 }],
     })
   })

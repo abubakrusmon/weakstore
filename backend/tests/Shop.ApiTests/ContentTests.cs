@@ -41,7 +41,7 @@ public class ContentTests(ApiFactory factory)
     public async Task Edited_notification_template_is_used_for_new_messages()
     {
         var admin = await AdminAsync();
-        const string url = "/api/admin/notification-templates/courier_on_the_way/Sms";
+        const string url = "/api/admin/notification-templates/courier_on_the_way/Email";
         await HttpAssert.Fails(admin.PutAsJsonAsync(url, new { title = "WeakStore", body = "Едем!" }),
             HttpStatusCode.BadRequest, "template_missing_placeholder");
         await HttpAssert.Fails(admin.PutAsJsonAsync(url, new { title = "WeakStore", body = "Код {code} {password}" }),
@@ -60,11 +60,11 @@ public class ContentTests(ApiFactory factory)
 
             var code = await Scenario.DeliveryCodeAsync(order);
             var message = await factory.WithDbAsync(db => db.Outbox.AsNoTracking()
-                .SingleAsync(m => m.OrderId == order.Id && m.Kind == "courier_on_the_way" && m.Channel == NotificationChannel.Sms));
+                .SingleAsync(m => m.OrderId == order.Id && m.Kind == "courier_on_the_way" && m.Channel == NotificationChannel.Email));
             Assert.Equal($"Заказ {{number}} в пути, код {code}", message.Body);
 
             var list = await HttpAssert.Ok(admin.GetAsync("/api/admin/notification-templates"));
-            var item = list.EnumerateArray().First(t => t.GetProperty("key").GetString() == "courier_on_the_way" && t.GetProperty("channel").GetString() == "Sms");
+            var item = list.EnumerateArray().First(t => t.GetProperty("key").GetString() == "courier_on_the_way" && t.GetProperty("channel").GetString() == "Email");
             Assert.True(item.GetProperty("isCustomized").GetBoolean());
         }
         finally

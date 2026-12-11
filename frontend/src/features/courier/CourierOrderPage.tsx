@@ -9,7 +9,7 @@ import { ApiError } from '@/shared/api/client'
 import { courierApi, distanceLabel, dueState, hhmm, isFinished, mapsLink, photoMissing, stageLabel, type CourierOrder, type StatusAction, type StatusExtra } from './courierApi'
 import { CallClient } from './CallClient'
 import { DeliveryPhoto } from './DeliveryPhoto'
-import { CODE_LENGTH, groupItems, PartialDelivery } from './PartialDelivery'
+import { codeLength, groupItems, PartialDelivery } from './PartialDelivery'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
 
@@ -49,6 +49,7 @@ export function CourierOrderPage() {
 
   if (!q.data) return q.isLoading ? <Loading /> : <LoadError error={q.error} onRetry={() => void q.refetch()} />
   const o = q.data
+  const digits = codeLength(o)
   const finished = isFinished(o)
   const due = finished ? null : dueState(o.dueAt, Date.now(), t)
   const needPay = o.amountToCollect > 0 && !o.collectedMethod
@@ -61,13 +62,17 @@ export function CourierOrderPage() {
   const failNeedsPhoto = photoMissing(o, 'failed')
   const noPhoto = <p className="cr-err" role="alert">{t('Сначала сделайте фото вручения.')}</p>
 
+  // Этапы только для глаз: статус уже написан словами рядом с номером.
+  const step = o.status === 'Delivered' || o.status === 'PartiallyDelivered' ? 5
+    : o.status === 'OnTheWay' ? (o.arrivedAt ? 4 : 3) : o.status === 'PickedUp' ? 2 : o.status === 'AssignedToCourier' && o.acceptedAt ? 1 : 0
+
   let main: ReactNode = null
   if (!finished) {
-    if (o.status === 'AssignedToCourier' && !o.acceptedAt) main = <Button full disabled={busy} onClick={() => act(() => courierApi.accept(id))}>{t('Принять заказ')}</Button>
-    else if (o.status === 'AssignedToCourier') main = <Button full disabled={busy} onClick={() => (serialsNeeded ? setPanel('serials') : setStatus('picked_up'))}>{t('Забрал со склада')}</Button>
-    else if (o.status === 'PickedUp') main = <Button full disabled={busy} onClick={() => setStatus('on_the_way')}>{t('Выехал к клиенту')}</Button>
-    else if (o.status === 'OnTheWay' && !o.arrivedAt) main = <Button full disabled={busy} onClick={() => setStatus('arrived')}>{t('Я на месте')}</Button>
-    else if (o.status === 'OnTheWay') main = <Button full disabled={busy || needPay} onClick={() => setPanel('code')}>{t('Вручить заказ')}</Button>
+    if (o.status === 'AssignedToCourier' && !o.acceptedAt) main = <Button full aria-busy={busy} disabled={busy} onClick={() => act(() => courierApi.accept(id))}>{t('Принять заказ')}</Button>
+    else if (o.status === 'AssignedToCourier') main = <Button full aria-busy={busy} disabled={busy} onClick={() => (serialsNeeded ? setPanel('serials') : setStatus('picked_up'))}>{t('Забрал со склада')}</Button>
+    else if (o.status === 'PickedUp') main = <Button full aria-busy={busy} disabled={busy} onClick={() => setStatus('on_the_way')}>{t('Выехал к клиенту')}</Button>
+    else if (o.status === 'OnTheWay' && !o.arrivedAt) main = <Button full aria-busy={busy} disabled={busy} onClick={() => setStatus('arrived')}>{t('Я на месте')}</Button>
+    else if (o.status === 'OnTheWay') main = <Button full aria-busy={busy} disabled={busy || needPay} onClick={() => setPanel('code')}>{t('Вручить заказ')}</Button>
   }
 
   return (
@@ -77,6 +82,11 @@ export function CourierOrderPage() {
         <h1 className="cr-h">№ {o.number}</h1>
         <span className={'cr-pill st-' + o.status}>{t(stageLabel(o))}</span>
       </div>
+      {o.status !== 'NotDelivered' && o.status !== 'Cancelled' && (
+        <ol className={'cr-steps' + (step === 5 ? ' done' : '')} aria-hidden="true">
+          {[1, 2, 3, 4, 5].map((n) => <li key={n} className={n <= step ? 'on' : ''} />)}
+        </ol>
+      )}
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
       {due && <p className={'cr-due big ' + due.tone}>{o.slotFrom && <>{t('Окно')} {hhmm(o.slotFrom)}–{hhmm(o.slotTo)} · </>}{due.text}</p>}
 
@@ -139,12 +149,12 @@ export function CourierOrderPage() {
       {panel === 'code' && (
         <section className="cr-box cr-sheet" aria-label={t('Код получения')}>
           <h2>{t('Код от клиента')}</h2>
-          <p className="cr-muted">{t('Попросите клиента назвать {n}-значный код из SMS или письма на e-mail.', { n: CODE_LENGTH })}{o.codeAttemptsLeft != null && ` ${t('Осталось попыток: {n}.', { n: o.codeAttemptsLeft })}`}</p>
-          <CodeInput label={t('Код подтверждения')} value={code} onChange={setCode} length={CODE_LENGTH} autoFocus />
+          <p className="cr-muted">{t('Попросите клиента назвать {n}-значный код из письма на e-mail.', { n: digits })}{o.codeAttemptsLeft != null && ` ${t('Осталось попыток: {n}.', { n: o.codeAttemptsLeft })}`}</p>
+          <div className={error ? 'cr-shake' : undefined}><CodeInput label={t('Код подтверждения')} value={code} onChange={setCode} length={digits} autoFocus /></div>
           <label className="cr-check"><input type="checkbox" checked={left} onChange={(e) => setLeft(e.target.checked)} /><span>{t('Оставил без передачи в руки')}</span></label>
           {codeNeedsPhoto && noPhoto}
           <div className="cr-row">
-            <Button disabled={busy || codeNeedsPhoto || code.length !== CODE_LENGTH} onClick={() => setStatus('delivered', { code, ...(left && { leftWithoutHandover: true }) })}>{t('Подтвердить вручение')}</Button>
+            <Button disabled={busy || codeNeedsPhoto || code.length !== digits} onClick={() => setStatus('delivered', { code, ...(left && { leftWithoutHandover: true }) })}>{t('Подтвердить вручение')}</Button>
             <Button variant="secondary" onClick={close}>{t('Отмена')}</Button>
           </div>
         </section>

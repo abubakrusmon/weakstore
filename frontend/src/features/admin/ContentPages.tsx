@@ -7,6 +7,7 @@ import { useI18n } from '@/shared/i18n/I18n'
 import { marketingApi, type PageFull, type PageInput, type PageItem } from './marketingApi'
 import { useCrud } from './useCrud'
 import { Check, FormActions, FormError, QueryState, Textarea } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 type FormProps = { busy: boolean; error: string; onSave: (v: PageInput) => void; onCancel: () => void; onError: (m: string) => void }
 
@@ -53,7 +54,7 @@ export function ContentPages() {
       {c.editing && c.editing !== 'new' && <Edit key={c.editing.id} id={c.editing.id} {...props} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('Страниц пока нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="log">{t('Страниц пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Заголовок')}</th><th>Slug</th><th>{t('Изменена')}</th><th>{t('Статус')}</th><th></th></tr></thead>

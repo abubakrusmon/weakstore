@@ -39,7 +39,7 @@ export function DeliveryPhoto({ order }: { order: CourierOrder }) {
   return (
     <section className="cr-box" aria-label={t('Фото вручения')}>
       <h2>{t('Фото вручения')}</h2>
-      <p className="cr-muted" role="status">{t('Приложено фото: {n} из {max}', { n: count, max: PHOTO_MAX_PER_ORDER })}</p>
+      <p className="cr-muted" role="status"><span key={count} className="cr-bump">{t('Приложено фото: {n} из {max}', { n: count, max: PHOTO_MAX_PER_ORDER })}</span></p>
       <input ref={input} className="cr-file" type="file" accept="image/*" capture="environment" aria-label={t('Файл фото вручения')} tabIndex={-1}
         onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
       <Button variant="secondary" full disabled={preparing || upload.isPending || count >= PHOTO_MAX_PER_ORDER} onClick={() => input.current?.click()}>

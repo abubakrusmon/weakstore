@@ -152,6 +152,22 @@ public class CourierTailsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Delivery_code_has_six_digits_and_goes_only_to_email()
+    {
+        var (order, courier) = await OnTheWayAsync();
+        var code = await Scenario.DeliveryCodeAsync(order);
+        Assert.Matches("^[0-9]{6}$", code);
+
+        var messages = await factory.WithDbAsync(db => db.Outbox.AsNoTracking().Where(m => m.OrderId == order.Id).ToListAsync());
+        Assert.Contains(messages, m => m.Channel == NotificationChannel.Email && m.Body.Contains(code));
+        Assert.DoesNotContain(messages, m => m.Channel != NotificationChannel.Email && m.Body.Contains(code));
+
+        var view = await HttpAssert.Ok(courier.GetAsync($"/api/courier/orders/{order.Id}"));
+        Assert.Equal(6, view.GetProperty("codeLength").GetInt32());
+        Assert.DoesNotContain(code, view.GetRawText());
+    }
+
+    [Fact]
     public async Task Customer_without_email_is_skipped_without_error()
     {
         // Адрес убираем до выезда: иначе фоновая отправка могла бы успеть раньше.

@@ -8,6 +8,7 @@ import type { Category } from './marketingApi'
 import { catalogAdminApi, type AttributeInput, type AttributeType, type CategoryInput } from './catalogAdminApi'
 import { useCrud } from './useCrud'
 import { Check, Choice, FormActions, FormError, QueryState, Textarea } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 const typeName: Record<AttributeType, string> = { Text: 'Текст', Number: 'Число', Choice: 'Выбор из списка', Bool: 'Да/нет' }
 
@@ -100,7 +101,7 @@ function Attributes({ category }: { category: Category }) {
         onSave={(v) => c.save.mutate(v)} onCancel={() => c.open(null)} onError={c.setErr} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('Характеристик пока нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="tag">{t('Характеристик пока нет.')}</Empty> : (
         <ul className="adm-rows">
           {c.q.data.map((a) => (
             <li key={a.id}>

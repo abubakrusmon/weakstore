@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import { LangMenu } from '@/app/LangMenu'
 import { useI18n } from '@/shared/i18n/I18n'
 import { Icon } from './icons'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
 import './admin.css'
+import '@/shared/ui/panel.css'
 
 const items = [
   { to: '/admin', label: 'Обзор', end: true, perm: null, icon: 'home' },
@@ -41,6 +42,22 @@ export function AdminLayout() {
   const [open, setOpen] = useState(false)
   useEffect(() => { document.title = 'WeakStore — панель управления' }, [])
   const isSuper = user?.type === 'SuperAdmin'
+  const { pathname } = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+  const [pill, setPill] = useState<{ y: number; h: number } | null>(null)
+  // Положение активного пункта меняется с адресом, правами и языком, поэтому сверяем после каждой отрисовки.
+  useLayoutEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('.adm-link.active')
+    const next = el && el.offsetHeight ? { y: el.offsetTop, h: el.offsetHeight } : null
+    setPill((p) => (p?.y === next?.y && p?.h === next?.h ? p : next))
+  }, [pathname, user, can, t])
+  // Список разделов длиннее экрана: активный пункт должен быть виден.
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || !pill) return
+    if (pill.y < nav.scrollTop) nav.scrollTop = pill.y
+    else if (pill.y + pill.h > nav.scrollTop + nav.clientHeight) nav.scrollTop = pill.y + pill.h - nav.clientHeight
+  }, [pill])
   const link = (i: { to: string; label: string; end: boolean; icon: string }) => (
     <NavLink key={i.to} to={i.to} end={i.end} onClick={() => setOpen(false)} className={({ isActive }) => 'adm-link' + (isActive ? ' active' : '')}>
       <Icon name={i.icon} />{t(i.label)}
@@ -48,9 +65,11 @@ export function AdminLayout() {
   )
   return (
     <div className="adm">
+      <div className={'adm-shade' + (open ? ' open' : '')} aria-hidden="true" onClick={() => setOpen(false)} />
       <aside className={'adm-side' + (open ? ' open' : '')} aria-label={t('Меню панели')}>
         <Link to="/admin" className="adm-logo">WeakStore<small>{t(isSuper ? 'Супер-админ' : 'Админ')}</small></Link>
-        <nav className="adm-nav">
+        <nav className={'adm-nav' + (pill ? ' has-pill' : '')} ref={navRef}>
+          {pill && <span className="adm-pill" aria-hidden="true" style={{ height: pill.h, transform: `translateY(${pill.y}px)` }} />}
           {items.filter((i) => !i.perm || [i.perm].flat().some((p) => can(p))).map(link)}
           {isSuper && <><div className="adm-sep">{t('Управление')}</div>{superItems.map(link)}</>}
         </nav>

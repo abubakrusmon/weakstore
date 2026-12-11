@@ -5,6 +5,7 @@ import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { useI18n } from '@/shared/i18n/I18n'
 import { marketingApi } from './marketingApi'
+import { Empty } from '@/shared/ui/Empty'
 
 /** Выбор товаров поиском: выбранные показаны списком, порядок сохраняется. */
 export function ProductPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
@@ -40,7 +41,7 @@ export function ProductPicker({ value, onChange }: { value: string[]; onChange: 
         <Button variant="secondary" onClick={search}>{t('Найти товар')}</Button>
       </div>
       {found.isError && <p role="alert" className="form-error">{messageOf(found.error)}</p>}
-      {found.data && (found.data.items.length === 0 ? <p className="adm-muted">{t('Ничего не найдено.')}</p> : (
+      {found.data && (found.data.items.length === 0 ? <Empty icon="box">{t('Ничего не найдено.')}</Empty> : (
         <ul className="adm-rows">
           {found.data.items.filter((p) => !value.includes(p.id)).map((p) => (
             <li key={p.id}><span>{p.name}</span>

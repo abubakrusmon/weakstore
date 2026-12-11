@@ -191,7 +191,7 @@ public sealed class CheckoutHandler(
         applied?.Promo?.RegisterUse();
 
         // 4. Заказ + резерв товара (по складам, пока не наберём нужное количество)
-        var code = RandomNumberGenerator.GetInt32(1000, 10000).ToString();
+        var code = RandomNumberGenerator.GetInt32(100_000, 1_000_000).ToString();
         Order order;
         try
         {

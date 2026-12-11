@@ -41,7 +41,7 @@ export function CourierShiftPage() {
               <button key={x} type="button" role="radio" aria-checked={transport === x} className={'cr-seg' + (transport === x ? ' on' : '')} onClick={() => setTransport(x)}>{t(transportLabel[x])}</button>
             ))}
           </div>
-          <Button full disabled={m.isPending} onClick={() => go(() => courierApi.start(transport))}>{t('Начать смену')}</Button>
+          <Button full aria-busy={m.isPending} disabled={m.isPending} onClick={() => go(() => courierApi.start(transport))}>{t('Начать смену')}</Button>
         </section>
       ) : (
         <section className="cr-box">

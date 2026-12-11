@@ -2,7 +2,7 @@
 .auth h1 { font-family: var(--font-logo); font-weight: 900; font-size: 48px; line-height: 1; margin: 0 0 8px; }
 .auth .sub { color: var(--text-3); margin: 0 0 28px; }
 .auth form { display: flex; flex-direction: column; gap: 16px; }
-.auth .links { display: flex; justify-content: space-between; margin-top: 20px; font-size: 14px; color: var(--text-3); }
+.auth .links { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; font-size: 14px; color: var(--text-3); }
 .auth .links a { color: var(--accent-soft); }
 .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
 .tab { min-height: 44px; padding: 0 18px; border: 1px solid var(--border-chip); font-weight: 600; }
@@ -17,4 +17,4 @@
 .auth .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-soft); cursor: pointer; }
 .auth .link-btn:disabled { color: var(--text-3); cursor: default; }
 .auth-lang { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-.auth .links button { margin-left: auto; }
+

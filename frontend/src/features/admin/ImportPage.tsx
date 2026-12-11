@@ -73,7 +73,7 @@ export function ImportPage() {
           </>
         )}
         {r && !r.applied && file && r.errors.length === 0 && (
-          <div><Button disabled={run.isPending} onClick={() => run.mutate({ file, apply: true })}>{t('Применить')}</Button></div>
+          <div><Button aria-busy={run.isPending} disabled={run.isPending} onClick={() => run.mutate({ file, apply: true })}>{t('Применить')}</Button></div>
         )}
       </section>
     </>

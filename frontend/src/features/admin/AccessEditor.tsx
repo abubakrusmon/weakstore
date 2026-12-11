@@ -9,12 +9,13 @@ import { adminApi, type RoleTemplate } from './adminApi'
 import { marketingApi } from './marketingApi'
 import { superApi, type Effect, type FullAdmin, type Restriction } from './superApi'
 import { Check, Choice, FormError, fromLocalInput, MultiPick, QueryState, Textarea, toLocalInput } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 type Done = (message: string) => void
 
 export function Roles({ templates, value, onChange }: { templates: RoleTemplate[]; value: string[]; onChange: (v: string[]) => void }) {
   const { t } = useI18n()
-  if (templates.length === 0) return <p className="adm-muted">{t('Шаблонов ролей пока нет.')}</p>
+  if (templates.length === 0) return <Empty icon="users">{t('Шаблонов ролей пока нет.')}</Empty>
   return (
     <fieldset className="adm-roles">
       <legend>{t('Роли (что видит админ)')}</legend>
@@ -69,7 +70,7 @@ function Rights({ admin, templates, onDone }: { admin: FullAdmin; templates: Rol
       </details>
       <FormError text={save.isError ? messageOf(save.error) : ''} />
       <div className="acc-actions">
-        <Button disabled={save.isPending} onClick={() => { if (window.confirm(t('Изменить права администратора «{name}»?', { name: admin.name }))) save.mutate() }}>{t('Сохранить права')}</Button>
+        <Button aria-busy={save.isPending} disabled={save.isPending} onClick={() => { if (window.confirm(t('Изменить права администратора «{name}»?', { name: admin.name }))) save.mutate() }}>{t('Сохранить права')}</Button>
         <Button variant="secondary" onClick={() => onDone('')}>{t('Отмена')}</Button>
       </div>
     </>
@@ -132,7 +133,7 @@ function Limits({ admin, onDone }: { admin: FullAdmin; onDone: Done }) {
       <Input label={t('Доступ действует до')} type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} />
       <FormError text={err} />
       <div className="acc-actions">
-        <Button type="submit" disabled={save.isPending}>{t('Сохранить ограничения')}</Button>
+        <Button type="submit" aria-busy={save.isPending} disabled={save.isPending}>{t('Сохранить ограничения')}</Button>
         <Button variant="secondary" onClick={() => onDone('')}>{t('Отмена')}</Button>
       </div>
     </form>
@@ -152,7 +153,7 @@ function PreviewTab({ admin }: { admin: FullAdmin }) {
       {!p.canSignIn && <p role="alert" className="form-error">{t(p.signInBlockedReason === 'access_expired' ? 'Вход закрыт: срок доступа истёк.' : 'Вход закрыт: учётная запись заблокирована.')}</p>}
       {p.warnings.map((w) => <p key={w} className="pill warn">{w}</p>)}
       <p><strong>{t('Разделы меню:')}</strong> {p.sections.map((s) => s.title).join(', ') || '—'}</p>
-      {rows.length === 0 ? <p className="adm-muted">{t('Прав нет.')}</p> : (
+      {rows.length === 0 ? <Empty icon="users">{t('Прав нет.')}</Empty> : (
         <ul className="adm-rows">
           {rows.map((x) => (
             <li key={x.code}><span>{x.module}: {x.description}</span>

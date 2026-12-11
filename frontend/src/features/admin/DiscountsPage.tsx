@@ -8,6 +8,7 @@ import { marketingApi, type Discount, type DiscountInput } from './marketingApi'
 import { ProductPicker } from './ProductPicker'
 import { useCrud } from './useCrud'
 import { Check, FormActions, FormError, fromLocalInput, MultiPick, QueryState, toLocalInput } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 function Form({ item, busy, error, onSave, onCancel, onError }: {
   item: Discount | null; busy: boolean; error: string
@@ -55,7 +56,7 @@ export function DiscountsPage() {
         onSave={(v) => c.save.mutate(v)} onCancel={() => c.open(null)} onError={c.setErr} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('Скидок пока нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="tag">{t('Скидок пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Название')}</th><th>{t('Скидка')}</th><th>{t('Период')}</th><th>{t('Статус')}</th><th></th></tr></thead>

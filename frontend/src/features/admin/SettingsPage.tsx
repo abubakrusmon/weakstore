@@ -50,7 +50,7 @@ function Form({ settings }: { settings: Setting[] }) {
         : <Input key={s.key} label={s.title} inputMode={s.type === 'number' ? 'decimal' : undefined} maxLength={200} value={value(s)} onChange={(e) => set(s, e.target.value)} />)}
       <FormError text={err} />
       {save.isSuccess && <p role="status" className="adm-muted">{t('Сохранено.')}</p>}
-      <div><Button type="submit" disabled={save.isPending || Object.keys(changed).length === 0}>{t('Сохранить')}</Button></div>
+      <div><Button type="submit" aria-busy={save.isPending} disabled={save.isPending || Object.keys(changed).length === 0}>{t('Сохранить')}</Button></div>
     </form>
   )
 }

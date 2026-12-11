@@ -3,13 +3,14 @@ import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Select'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { usePresence } from '@/shared/lib/motion'
 
 /** Мелкие общие части экранов панели. */
 
 export function QueryState({ q }: { q: { isPending: boolean; isError: boolean; error: unknown } }) {
-  const { t } = useI18n()
   if (q.isError) return <p role="alert" className="form-error">{messageOf(q.error)}</p>
-  if (q.isPending) return <p aria-busy="true">{t('Загрузка…')}</p>
+  if (q.isPending) return <Skeleton variant="table" />
   return null
 }
 
@@ -19,8 +20,9 @@ export function FormError({ text }: { text: string }) {
 
 export function Notice({ text, onClose }: { text: ReactNode; onClose: () => void }) {
   const { t } = useI18n()
-  if (!text) return null
-  return <div className="adm-notice" role="status">{text}<button type="button" onClick={onClose}>{t('Закрыть')}</button></div>
+  const { shown, leaving } = usePresence(text)
+  if (!shown) return null
+  return <div className={'adm-notice' + (leaving ? ' leaving' : '')} role="status">{shown}<button type="button" onClick={onClose}>{t('Закрыть')}</button></div>
 }
 
 export function Textarea({ label, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
@@ -63,7 +65,7 @@ export function FormActions({ busy, submit, onCancel }: { busy: boolean; submit?
   const { t } = useI18n()
   return (
     <div className="acc-actions">
-      <Button type="submit" disabled={busy}>{submit ?? t('Сохранить')}</Button>
+      <Button type="submit" aria-busy={busy} disabled={busy}>{submit ?? t('Сохранить')}</Button>
       <Button variant="secondary" onClick={onCancel}>{t('Отмена')}</Button>
     </div>
   )

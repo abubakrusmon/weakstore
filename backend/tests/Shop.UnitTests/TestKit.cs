@@ -121,6 +121,7 @@ public sealed class Env : IDisposable
     public EnableTwoFactorHandler EnableTwoFactor => new(Db, Current, Totp, Protector, Tokens, Audit);
     public RefreshHandler Refresh => new(Db, Tokens, Current, Opts);
     public ForgotPasswordHandler Forgot => new(Db, Tokens, Email, Opts);
+    public VerifyResetCodeHandler VerifyReset => new(Db, Tokens);
     public ResetPasswordHandler Reset => new(Db, Tokens, Hasher, Audit);
     public DeleteAccountHandler DeleteAccount => new(Db, Current, Hasher);
 

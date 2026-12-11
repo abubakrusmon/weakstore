@@ -22,6 +22,7 @@ export const authApi = {
     api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
   logout: () => api('/auth/logout', { method: 'POST', auth: false, body: {} }),
   forgot: (email: string) => api('/auth/password/forgot', { method: 'POST', auth: false, body: { email } }),
+  verifyResetCode: (email: string, code: string) => api('/auth/password/verify-code', { method: 'POST', auth: false, body: { email, code } }),
   reset: (email: string, code: string, newPassword: string) =>
     api('/auth/password/reset', { method: 'POST', auth: false, body: { email, code, newPassword } }),
 }

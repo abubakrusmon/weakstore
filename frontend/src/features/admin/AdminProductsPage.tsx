@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/Button'
 import { money } from '@/shared/lib/format'
 import { adminApi, productStatusLabel, type AdminVariant } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 function PriceCell({ v }: { v: AdminVariant }) {
   const { t } = useI18n()
@@ -60,9 +62,9 @@ export function AdminProductsPage() {
         <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
       {err && <p role="alert" className="form-error">{err}</p>}
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Товаров не найдено.')}</p> : (
+      {q.data && (q.data.items.length === 0 ? <Empty icon="phone">{t('Товаров не найдено.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Товар')}</th><th>{t('Статус')}</th><th>{t('Вариант')}</th><th>{t('Цена')}</th><th>{t('Остаток')}</th>{can('products.delete') && <th></th>}</tr></thead>

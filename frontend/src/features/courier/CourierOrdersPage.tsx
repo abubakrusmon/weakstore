@@ -5,6 +5,7 @@ import { money, plural } from '@/shared/lib/format'
 import { courierApi, distanceLabel, dueState, hhmm, stageLabel, type CourierOrder, type Tab } from './courierApi'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Empty } from '@/shared/ui/Empty'
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'new', label: 'Новые' },
@@ -59,8 +60,8 @@ export function CourierOrdersPage() {
       </div>
       {list.isLoading && <Loading />}
       {list.isError && <LoadError error={list.error} onRetry={() => void list.refetch()} />}
-      {list.data && list.data.length === 0 && <p className="cr-empty">{t(tab === 'new' ? 'Новых заказов нет.' : tab === 'active' ? 'Активных заказов нет.' : 'Сегодня заказов ещё не было.')}</p>}
-      <div className="cr-list">{list.data?.map((o) => <OrderCard key={o.id} o={o} />)}</div>
+      {list.data && list.data.length === 0 && <Empty icon="orders">{t(tab === 'new' ? 'Новых заказов нет.' : tab === 'active' ? 'Активных заказов нет.' : 'Сегодня заказов ещё не было.')}</Empty>}
+      <div className="cr-list" key={tab}>{list.data?.map((o) => <OrderCard key={o.id} o={o} />)}</div>
     </>
   )
 }

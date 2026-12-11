@@ -33,6 +33,8 @@ export interface CourierOrder {
   distanceMeters: number | null; codeAttemptsLeft: number | null; itemsCount: number
   items: CourierOrderItem[]
   photoCount: number
+  /** Сколько цифр в коде получения этого заказа (у старых заказов — 4). */
+  codeLength?: number
   discount?: number; deliveryPrice?: number
   /** Нужно ли фото для обычного вручения; для остальных действий — photoRequiredFor. */
   photoRequired?: boolean; photoRequiredFor?: PhotoAction[]

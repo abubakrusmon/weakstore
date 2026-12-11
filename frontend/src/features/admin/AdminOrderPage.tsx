@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/Input'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, courierStatusLabel, ORDER_STATUSES, tone, type AdminOrder } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function AdminOrderPage() {
   const { t } = useI18n()
@@ -34,7 +35,7 @@ export function AdminOrderPage() {
     onSuccess: (o) => { done(o); setAmount(''); setReason('') }, onError: (e) => setErr(messageOf(e)),
   })
 
-  if (q.isPending) return <p aria-busy="true">{t('Загрузка…')}</p>
+  if (q.isPending) return <Skeleton variant="form" />
   if (q.isError || !q.data) return <><Link to="/admin/orders" className="acc-link">{t('← Заказы')}</Link><p role="alert" className="form-error">{q.error ? messageOf(q.error) : t('Заказ не найден')}</p></>
   const o = q.data
 

@@ -5,6 +5,7 @@ import { dateTime } from '@/shared/lib/format'
 import { useI18n } from '@/shared/i18n/I18n'
 import { superApi, type Approval, type ApprovalStatus } from './superApi'
 import { FormError, QueryState } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 const statuses: [ApprovalStatus | '', string][] = [['Pending', 'Ждут решения'], ['Approved', 'Одобренные'], ['Rejected', 'Отклонённые'], ['', 'Все']]
 
@@ -37,7 +38,7 @@ export function ApprovalsPage() {
       </div>
       <FormError text={decide.isError ? messageOf(decide.error) : ''} />
       <QueryState q={q} />
-      {q.data?.length === 0 && <p className="adm-muted">{t('Запросов нет.')}</p>}
+      {q.data?.length === 0 && <Empty icon="alert">{t('Запросов нет.')}</Empty>}
       <div className="adm-list">
         {q.data?.map((a) => (
           <section key={a.id} className="adm-panel" aria-label={`${a.action}, ${a.requestedByName ?? ''}`}>

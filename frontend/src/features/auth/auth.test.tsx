@@ -141,14 +141,38 @@ describe('регистрация и сброс пароля', () => {
     expect(await screen.findByLabelText('Код из письма')).toBeInTheDocument()
   })
 
-  it('смена пароля по 6-значному коду', async () => {
+  it('сначала проверяет код и только потом даёт задать пароль', async () => {
+    routesMap['/auth/password/verify-code'] = (b) => (b.code === '123456' ? json(204) : json(400, { detail: 'Неверный или просроченный код.', code: 'reset_invalid' }))
     routesMap['/auth/password/reset'] = (b) => { expect(b.email).toBe('a@b.ru'); expect(b.code).toBe('123456'); return json(204) }
     open('/reset-password?email=a%40b.ru')
-    await userEvent.type(await screen.findByLabelText('Код из письма'), '123456')
-    await userEvent.type(screen.getByLabelText('Новый пароль'), 'newpass123')
+    const input = await screen.findByLabelText('Код из письма')
+    expect(screen.queryByLabelText('Новый пароль')).not.toBeInTheDocument()
+
+    await userEvent.type(input, '000000')
+    await userEvent.click(screen.getByRole('button', { name: 'Проверить код' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Неверный или просроченный код.')
+    expect(screen.queryByLabelText('Новый пароль')).not.toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Проверить код' }))
+    await userEvent.type(await screen.findByLabelText('Новый пароль'), 'newpass123')
     await userEvent.type(screen.getByLabelText('Повторите пароль'), 'newpass123')
     await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
     expect(await screen.findByText('Пароль изменён.')).toBeInTheDocument()
+  })
+
+  it('если код успел истечь, возвращает к вводу кода', async () => {
+    routesMap['/auth/password/verify-code'] = () => json(204)
+    routesMap['/auth/password/reset'] = () => json(400, { detail: 'Неверный или просроченный код.', code: 'reset_invalid' })
+    open('/reset-password?email=a%40b.ru')
+    await userEvent.type(await screen.findByLabelText('Код из письма'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Проверить код' }))
+    await userEvent.type(await screen.findByLabelText('Новый пароль'), 'newpass123')
+    await userEvent.type(screen.getByLabelText('Повторите пароль'), 'newpass123')
+    await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(await screen.findByLabelText('Код из письма')).toHaveValue('')
+    expect(screen.getByRole('alert')).toHaveTextContent('Неверный или просроченный код.')
   })
 })
 

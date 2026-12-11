@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n/I18n'
 import { marketingApi, type Banner, type BannerInput } from './marketingApi'
 import { useCrud } from './useCrud'
 import { Check, FormActions, FormError, fromLocalInput, QueryState, toLocalInput } from './ui'
+import { Empty } from '@/shared/ui/Empty'
 
 function Form({ item, busy, error, onSave, onCancel, onError }: {
   item: Banner | null; busy: boolean; error: string
@@ -50,7 +51,7 @@ export function BannersPage() {
         onSave={(v) => c.save.mutate(v)} onCancel={() => c.open(null)} onError={c.setErr} />}
       {!c.editing && <FormError text={c.err} />}
       <QueryState q={c.q} />
-      {c.q.data && (c.q.data.length === 0 ? <p className="adm-muted">{t('Баннеров пока нет.')}</p> : (
+      {c.q.data && (c.q.data.length === 0 ? <Empty icon="box">{t('Баннеров пока нет.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>{t('Заголовок')}</th><th>{t('Порядок')}</th><th>{t('Период')}</th><th>{t('Статус')}</th><th></th></tr></thead>

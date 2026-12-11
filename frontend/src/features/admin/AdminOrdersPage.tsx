@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/Button'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, ORDER_STATUSES, tone } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { Skeleton } from '@/shared/ui/Skeleton'
+import { Empty } from '@/shared/ui/Empty'
 
 export function AdminOrdersPage() {
   const { t } = useI18n()
@@ -29,9 +31,9 @@ export function AdminOrdersPage() {
         <input aria-label={t('Поиск по заказам')} placeholder={t('Номер, имя или телефон')} value={search} onChange={(e) => setSearch(e.target.value)} />
         <Button type="submit" variant="secondary">{t('Найти')}</Button>
       </form>
-      {q.isPending && <p aria-busy="true">{t('Загрузка…')}</p>}
+      {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
-      {q.data && (q.data.items.length === 0 ? <p className="adm-muted">{t('Заказов не найдено.')}</p> : (
+      {q.data && (q.data.items.length === 0 ? <Empty icon="orders">{t('Заказов не найдено.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead><tr><th>№</th><th>{t('Дата')}</th><th>{t('Клиент')}</th><th>{t('Сумма')}</th><th>{t('Статус')}</th><th>{t('Оплата')}</th></tr></thead>

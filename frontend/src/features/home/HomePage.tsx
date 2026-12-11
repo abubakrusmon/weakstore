@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type PointerEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { catalogApi } from '@/features/catalog/catalogApi'
@@ -6,6 +6,7 @@ import { stockImage } from '@/shared/lib/stockImage'
 import { useI18n } from '@/shared/i18n/I18n'
 import { useAuth } from '@/features/auth/AuthContext'
 import { VideoShowcase } from './VideoShowcase'
+import { Icon } from '@/features/admin/icons'
 import './home.css'
 
 const advantages = [
@@ -35,12 +36,12 @@ function Marquee({ reverse = false }: { reverse?: boolean }) {
 }
 
 const perks = [
-  { t: 'Бонусы за заказы', d: 'За каждый доставленный заказ начисляются бонусы. Один бонус — один рубль, ими можно оплатить часть следующей покупки.' },
-  { t: 'Промокоды и акции', d: 'Скидки на аксессуары, бесплатная доставка и приветственный промокод для новых покупателей.' },
-  { t: 'Избранное и цены', d: 'Добавляйте товары в избранное — если цена упадёт, вы увидите отметку на карточке.' },
-  { t: 'Совместимые аксессуары', d: 'На странице смартфона показываем чехлы и стёкла, которые подходят именно к нему.' },
-  { t: 'Сравнение моделей', d: 'Сравнивайте характеристики смартфонов рядом: память, экран, NFC и другое.' },
-  { t: 'Личный кабинет', d: 'История заказов, адреса, гарантийные документы и защита входа по SMS и двухфакторной проверке.' },
+  { icon: 'gift', t: 'Бонусы за заказы', d: 'За каждый доставленный заказ начисляются бонусы. Один бонус — один рубль, ими можно оплатить часть следующей покупки.' },
+  { icon: 'tag', t: 'Промокоды и акции', d: 'Скидки на аксессуары, бесплатная доставка и приветственный промокод для новых покупателей.' },
+  { icon: 'heart', t: 'Избранное и цены', d: 'Добавляйте товары в избранное — если цена упадёт, вы увидите отметку на карточке.' },
+  { icon: 'plug', t: 'Совместимые аксессуары', d: 'На странице смартфона показываем чехлы и стёкла, которые подходят именно к нему.' },
+  { icon: 'compare', t: 'Сравнение моделей', d: 'Сравнивайте характеристики смартфонов рядом: память, экран, NFC и другое.' },
+  { icon: 'users', t: 'Личный кабинет', d: 'История заказов, адреса, гарантийные документы и защита входа по SMS и двухфакторной проверке.' },
 ]
 
 const faq = [
@@ -60,16 +61,16 @@ const offer = [
 ]
 
 const steps = [
-  { n: '1', t: 'Зарегистрируйтесь', d: 'Укажите телефон или e-mail и подтвердите его кодом — это занимает минуту.' },
-  { n: '2', t: 'Выберите товар', d: 'Откроются каталог, фильтры, сравнение, избранное и корзина.' },
-  { n: '3', t: 'Получите заказ', d: 'Курьер привезёт в выбранный интервал, вы проверите устройство и оплатите.' },
+  { icon: 'phone', n: '1', t: 'Зарегистрируйтесь', d: 'Укажите телефон или e-mail и подтвердите его кодом — это занимает минуту.' },
+  { icon: 'box', n: '2', t: 'Выберите товар', d: 'Откроются каталог, фильтры, сравнение, избранное и корзина.' },
+  { icon: 'truck', n: '3', t: 'Получите заказ', d: 'Курьер привезёт в выбранный интервал, вы проверите устройство и оплатите.' },
 ]
 
 const terms = [
-  { t: 'Доставка курьером', d: 'Выберите день и удобный интервал. Курьер сверит IMEI и серийный номер при вручении.' },
-  { t: 'Самовывоз', d: 'Заберите заказ в пункте выдачи — когда удобно, без ожидания курьера.' },
-  { t: 'Оплата', d: 'Картой онлайн, при получении картой или наличными. Бонусы и промокоды учитываются в корзине.' },
-  { t: 'Гарантия и возврат', d: 'Срок гарантии указан у каждого товара, документы хранятся в личном кабинете.' },
+  { icon: 'truck', t: 'Доставка курьером', d: 'Выберите день и удобный интервал. Курьер сверит IMEI и серийный номер при вручении.' },
+  { icon: 'store', t: 'Самовывоз', d: 'Заберите заказ в пункте выдачи — когда удобно, без ожидания курьера.' },
+  { icon: 'card', t: 'Оплата', d: 'Картой онлайн, при получении картой или наличными. Бонусы и промокоды учитываются в корзине.' },
+  { icon: 'shield', t: 'Гарантия и возврат', d: 'Срок гарантии указан у каждого товара, документы хранятся в личном кабинете.' },
 ]
 
 const bento = [
@@ -79,6 +80,15 @@ const bento = [
   { c: 'orange', big: 'IMEI', t: 'Номер в заказе', d: 'Курьер сверяет его при вручении.' },
   { c: 'pink', big: '3 языка', t: 'Ваш язык', d: 'Русский, English, Тоҷикӣ — переключайте в шапке.' },
 ]
+
+/** Свечение под курсором: запоминаем, где он над карточкой. */
+function spot(e: PointerEvent<HTMLElement>) {
+  const card = (e.target as HTMLElement).closest<HTMLElement>('.fx')
+  if (!card) return
+  const box = card.getBoundingClientRect()
+  card.style.setProperty('--mx', `${e.clientX - box.left}px`)
+  card.style.setProperty('--my', `${e.clientY - box.top}px`)
+}
 
 function Bento() {
   const { t } = useI18n()
@@ -212,22 +222,41 @@ function GuestHome() {
 
       <section className="container sect" aria-labelledby="h-perks">
         <h2 id="h-perks" data-rv>{t('Что вы получите после регистрации')}</h2>
-        <div className="why">
-          {perks.map((x) => <div key={x.t} className="why-item" data-rv><h3>{t(x.t)}</h3><p>{t(x.d)}</p></div>)}
+        <div className="perks" onPointerMove={spot}>
+          {perks.map((x) => (
+            <div key={x.t} className="fx perk" data-rv>
+              <span className="fx-mark" aria-hidden="true"><Icon name={x.icon} size={150} /></span>
+              <span className="fx-ic" aria-hidden="true"><Icon name={x.icon} size={28} /></span>
+              <h3>{t(x.t)}</h3><p>{t(x.d)}</p>
+            </div>
+          ))}
         </div>
       </section>
 
       <section className="container sect" aria-labelledby="h-steps">
         <h2 id="h-steps" data-rv>{t('Как это работает')}</h2>
-        <ol className="steps">
-          {steps.map((x) => <li key={x.n} data-rv><span className="step-n" aria-hidden="true">{x.n}</span><h3>{t(x.t)}</h3><p>{t(x.d)}</p></li>)}
+        <ol className="flow" onPointerMove={spot}>
+          {steps.map((x) => (
+            <li key={x.n} data-rv>
+              <span className="flow-n" aria-hidden="true">{x.n}</span>
+              <div className="fx flow-card">
+                <span className="fx-mark" aria-hidden="true"><Icon name={x.icon} size={150} /></span>
+                <h3>{t(x.t)}</h3><p>{t(x.d)}</p>
+              </div>
+            </li>
+          ))}
         </ol>
       </section>
 
       <section className="container sect" aria-labelledby="h-terms">
         <h2 id="h-terms" data-rv>{t('Доставка, оплата и гарантия')}</h2>
-        <div className="why">
-          {terms.map((x) => <div key={x.t} className="why-item" data-rv><h3>{t(x.t)}</h3><p>{t(x.d)}</p></div>)}
+        <div className="terms" onPointerMove={spot}>
+          {terms.map((x) => (
+            <div key={x.t} className="fx term" data-rv>
+              <span className="term-art" aria-hidden="true"><i /><i /><span><Icon name={x.icon} size={34} /></span></span>
+              <h3>{t(x.t)}</h3><p>{t(x.d)}</p>
+            </div>
+          ))}
         </div>
       </section>
 
