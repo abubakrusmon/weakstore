@@ -12,7 +12,7 @@
 .cart-warn { color: var(--danger); font-size: 14px; margin: 0; }
 .cart-actions { display: flex; gap: 16px; margin-top: 6px; font-size: 14px; color: var(--accent-soft); }
 .cart-actions button, .cart-box > button, .cart-undo button { color: var(--accent-soft); text-decoration: underline; font-size: 14px; }
-.cart-qty { display: flex; align-items: center; border: 1px solid var(--border-chip); }
+.cart-qty { display: flex; align-items: center; border: 1px solid var(--field-border); }
 .cart-qty button { width: 40px; height: 40px; text-align: center; font-size: 20px; }
 .cart-qty button:disabled { opacity: .4; cursor: not-allowed; }
 .cart-qty output { min-width: 36px; text-align: center; }
@@ -23,7 +23,7 @@
 .cart-box label { font-size: 14px; font-weight: 600; color: var(--text-2); }
 .cart-box p { margin: 0; }
 .cart-inline { display: flex; gap: 8px; }
-.cart-inline input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; background: var(--bg); border: 1px solid var(--border-chip); }
+.cart-inline input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; background: var(--bg); border: 1px solid var(--field-border); }
 .cart-inline .btn { padding: 0 16px; }
 .cart-total { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .cart-total div { display: flex; justify-content: space-between; }
@@ -40,7 +40,7 @@
 .co-block { border: 1px solid var(--border); background: var(--surface); padding: 20px; display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .co-block legend { font-weight: 800; font-size: 18px; padding: 0 8px; }
 .co-choice { display: flex; gap: 10px; align-items: center; min-height: 44px; }
-.co-select { min-height: 48px; padding: 0 14px; background: var(--bg); border: 1px solid var(--border-chip); width: 100%; }
+.co-select { min-height: 48px; padding: 0 14px; background: var(--bg); border: 1px solid var(--field-border); width: 100%; }
 .co-note { color: var(--text-3); font-size: 14px; margin: 0; }
 .done { max-width: 640px; }
 .done ul { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }

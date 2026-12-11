@@ -155,7 +155,7 @@
 
 /* ---- Плитки в палитре проекта: тёмная поверхность + синий акцент (без кислотных цветов) ---- */
 .bento-tile { color: var(--text); border: 1px solid var(--border); }
-.bento-blue { background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #000)); color: #fff; border-color: transparent; }
+.bento-blue { background: linear-gradient(145deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid) 62%, #000)); color: #fff; border-color: transparent; }
 .bento-yellow { background-color: var(--surface); background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent) 0 22px, transparent 22px 32px); }
 .bento-green { background: var(--accent-pale); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .bento-green .bento-big, .bento-green .bento-text h3 { color: var(--accent-soft); }
@@ -184,7 +184,7 @@
 .fd-wind rect { fill: var(--accent); opacity: 0; animation: fd-gust .9s linear infinite; }
 .fd-wind rect:nth-child(2) { animation-delay: .3s; } .fd-wind rect:nth-child(3) { animation-delay: .6s; }
 .fd-badge { position: relative; justify-self: end; width: 120px; height: 120px; display: grid; place-items: center; margin-right: 12px; }
-.fd-core { position: relative; z-index: 1; width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: var(--accent); color: #fff; box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 45%, transparent); animation: fd-bounce 2.6s ease-in-out infinite; }
+.fd-core { position: relative; z-index: 1; width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: var(--accent-solid); color: #fff; box-shadow: 0 10px 30px color-mix(in srgb, var(--accent-solid) 45%, transparent); animation: fd-bounce 2.6s ease-in-out infinite; }
 .fd-core b { font-size: 38px; line-height: 1; font-weight: 800; }
 .fd-core small { font-size: 14px; font-weight: 700; margin-top: 2px; }
 .fd-ring { position: absolute; inset: 12px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: fd-ripple 2.6s ease-out infinite; }
@@ -205,10 +205,10 @@
   -webkit-mask-image: var(--m1), var(--m2); mask-image: var(--m1), var(--m2);
   -webkit-mask-composite: source-in; mask-composite: intersect; }
 /* облачко с ценой доставки */
-.fd-cloud { position: absolute; left: 6%; top: 10%; z-index: 2; display: flex; align-items: baseline; gap: 6px; padding: 12px 24px; border-radius: 999px; background: var(--accent); color: #fff; box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 45%, transparent); animation: fd-float 3.2s ease-in-out infinite; }
+.fd-cloud { position: absolute; left: 6%; top: 10%; z-index: 2; display: flex; align-items: baseline; gap: 6px; padding: 12px 24px; border-radius: 999px; background: var(--accent-solid); color: #fff; box-shadow: 0 10px 28px color-mix(in srgb, var(--accent-solid) 45%, transparent); animation: fd-float 3.2s ease-in-out infinite; }
 .fd-cloud b { font-size: 30px; line-height: 1; font-weight: 800; }
 .fd-cloud small { font-size: 15px; font-weight: 700; }
-.fd-cloud::before, .fd-cloud::after { content: ''; position: absolute; border-radius: 50%; background: var(--accent); }
+.fd-cloud::before, .fd-cloud::after { content: ''; position: absolute; border-radius: 50%; background: var(--accent-solid); }
 .fd-cloud::before { width: 30px; height: 30px; left: 18px; top: -13px; box-shadow: 26px -6px 0 3px var(--accent); }
 .fd-cloud::after { width: 12px; height: 12px; left: 22px; bottom: -14px; box-shadow: -10px 10px 0 -3px var(--accent); }
 @keyframes fd-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
@@ -266,13 +266,13 @@
 
 .perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
 .perk { padding: 26px; min-height: 220px; }
-.fx-ic { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .35s var(--ease-spring); }
+.fx-ic { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--accent-solid), var(--accent-solid-hover)); box-shadow: 0 10px 22px color-mix(in srgb, var(--accent-solid) 35%, transparent); transition: transform .35s var(--ease-spring); }
 .perk:hover .fx-ic { transform: rotate(-8deg) scale(1.1); }
 .perk.rv:not(.in) .fx-ic { transform: scale(.3) rotate(-30deg); }
 .perk.rv.in .fx-ic { transition-delay: calc(var(--d, 0s) + .2s); }
 .perk.rv.in:hover .fx-ic { transition-delay: 0s; }
 /* первая карточка — главная, залита цветом */
-.perk:first-child { border-color: transparent; background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 58%, #000)); color: #fff; }
+.perk:first-child { border-color: transparent; background: linear-gradient(145deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid) 58%, #000)); color: #fff; }
 .perk:first-child p { color: rgba(255,255,255,.86); }
 .perk:first-child .fx-ic { background: rgba(255,255,255,.18); box-shadow: none; }
 .perk:first-child .fx-mark { color: #fff; opacity: .16; }
@@ -282,7 +282,7 @@
 /* шаги: номера соединены линией, она заполняется при появлении */
 .flow { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .flow li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-.flow-n { position: relative; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; font-size: 24px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px color-mix(in srgb, var(--accent) 40%, transparent), 0 12px 26px color-mix(in srgb, var(--accent) 40%, transparent); }
+.flow-n { position: relative; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; font-size: 24px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--accent-solid), var(--accent-solid-hover)); box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px color-mix(in srgb, var(--accent-solid) 40%, transparent), 0 12px 26px color-mix(in srgb, var(--accent-solid) 40%, transparent); }
 .flow li:not(:last-child)::after { content: ''; position: absolute; top: 28px; left: 68px; right: -8px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); transform-origin: left; transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .35s); }
 .flow li.rv:not(.in)::after { transform: scaleX(0); }
 .flow li.rv:not(.in) .flow-n { scale: .4; }
@@ -295,7 +295,7 @@
 .term-art { position: relative; display: grid; place-items: center; height: 132px; margin: 0 -22px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
 .term-art > span { position: relative; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; color: var(--accent-soft); background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: var(--shadow-2); transition: transform .35s var(--ease-spring), color .25s, background-color .25s; }
 .term-art i { position: absolute; width: 68px; height: 68px; border-radius: 50%; border: 1px solid var(--accent); opacity: 0; }
-.term:hover .term-art > span { transform: scale(1.12); color: #fff; background: var(--accent); }
+.term:hover .term-art > span { transform: scale(1.12); color: #fff; background: var(--accent-solid); }
 .term:hover .term-art i { animation: ring 1.8s var(--ease-out) infinite; }
 .term:hover .term-art i + i { animation-delay: .9s; }
 @keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }

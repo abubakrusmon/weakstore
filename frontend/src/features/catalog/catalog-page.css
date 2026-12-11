@@ -13,7 +13,7 @@
 .filters fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .filters legend { font-weight: 800; margin-bottom: 12px; padding: 0; }
 .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.price-row input { width: 100%; min-height: 48px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border-chip); }
+.price-row input { width: 100%; min-height: 48px; padding: 0 12px; background: var(--surface); border: 1px solid var(--field-border); }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .reset { color: var(--accent-soft); min-height: 44px; font-weight: 600; }
@@ -21,7 +21,7 @@
 .cat-main[aria-busy='true'] .grid-products { opacity: .6; transition: opacity .2s; }
 .pager { display: flex; justify-content: center; gap: 6px; margin-top: 40px; flex-wrap: wrap; }
 .pager button { min-width: 44px; min-height: 44px; text-align: center; border: 1px solid var(--border-chip); font-weight: 600; }
-.pager button[aria-current='page'] { background: var(--accent); border-color: var(--accent); }
+.pager button[aria-current='page'] { background: var(--accent-solid); border-color: var(--accent-solid); }
 .pager button:disabled { opacity: .4; cursor: not-allowed; }
 .pager-gap { min-width: 32px; display: grid; place-items: center; color: var(--text-3); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

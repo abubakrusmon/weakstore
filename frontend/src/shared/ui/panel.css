@@ -12,7 +12,7 @@
 
 /* --- кнопки --- */
 :is(.adm, .cr) .btn { position: relative; border-radius: 12px; text-align: center; line-height: 1.2; }
-:is(.adm, .cr) .btn-primary { background-image: linear-gradient(135deg, var(--accent), var(--accent-hover)); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent); }
+:is(.adm, .cr) .btn-primary { background-image: linear-gradient(135deg, var(--accent-solid), var(--accent-solid-hover)); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent-solid) 28%, transparent); }
 :is(.adm, .cr) .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-2); }
 :is(.adm, .cr) .btn-primary:hover:not(:disabled) { box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 38%, transparent); }
 :is(.adm, .cr) :is(.btn, .adm-linkbtn, .adm-seg button, .cr-seg, .cr-link):active:not(:disabled) { transform: scale(.97); }
@@ -28,7 +28,7 @@
 
 /* --- поля --- */
 :is(.adm, .cr) :is(input:not([type='checkbox'], [type='radio'], .otp-input), textarea) { border-radius: 12px; }
-:is(.adm, .cr) :is(input:not([type='checkbox'], [type='radio'], .otp-input), textarea):hover:not(:disabled, :focus) { border-color: var(--border-hover); }
+:is(.adm, .cr) :is(input:not([type='checkbox'], [type='radio'], .otp-input), textarea):hover:not(:disabled, :focus) { border-color: var(--text-3); }
 :is(.adm, .cr) :is(input:not([type='checkbox'], [type='radio'], .otp-input, .phone-wrap input), textarea):focus {
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
@@ -39,13 +39,13 @@
 /* галочки: родной input, своё оформление */
 :is(.adm, .cr) input[type='checkbox'] {
   appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-content: center; margin: 0;
-  width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border-hover); background: var(--surface); cursor: pointer;
+  width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--field-border); background: var(--surface); cursor: pointer;
 }
 :is(.adm, .cr) input[type='checkbox']::after {
   content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid #fff; border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg) scale(0); transition: transform var(--dur) var(--ease-spring);
 }
-:is(.adm, .cr) input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+:is(.adm, .cr) input[type='checkbox']:checked { background: var(--accent-solid); border-color: var(--accent-solid); }
 :is(.adm, .cr) input[type='checkbox']:checked::after { transform: rotate(45deg) scale(1); }
 :is(.adm, .cr) input[type='checkbox']:disabled { opacity: .5; cursor: not-allowed; }
 .cr .cr-check input { width: 24px; height: 24px; }

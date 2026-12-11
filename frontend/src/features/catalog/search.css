@@ -1,7 +1,7 @@
 .search { border-bottom: 1px solid var(--border); background: var(--bg); padding-block: 16px 20px; }
 .search-form { display: flex; gap: 8px; }
-.search-form input { flex: 1; min-height: 52px; padding: 0 16px; background: var(--surface); border: 1px solid var(--border-chip); font-size: 18px; }
-.search-go { background: var(--accent); min-height: 52px; padding: 0 24px; font-weight: 700; }
+.search-form input { flex: 1; min-height: 52px; padding: 0 16px; background: var(--surface); border: 1px solid var(--field-border); font-size: 18px; }
+.search-go { background: var(--accent-solid); min-height: 52px; padding: 0 24px; font-weight: 700; }
 .search-go:hover { background: var(--accent-hover); }
 .search-x { min-width: 52px; min-height: 52px; text-align: center; border: 1px solid var(--border-chip); }
 .suggest { margin-top: 12px; display: flex; flex-direction: column; }

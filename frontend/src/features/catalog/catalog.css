@@ -7,7 +7,7 @@
 .pc:hover .pc-img img { transform: translateY(-6px) scale(1.04); }
 .pc-img img.pc-stock { object-fit: cover; }
 .pc-noimg { font-family: var(--font-logo); font-size: 96px; color: var(--border-chip); }
-/* */ .pc-off { color: #fff; position: absolute; top: 12px; left: 12px; background: var(--accent); font-weight: 800; font-size: 14px; padding: 4px 8px; }
+/* */ .pc-off { color: #fff; position: absolute; top: 12px; left: 12px; background: var(--accent-solid); font-weight: 800; font-size: 14px; padding: 4px 8px; }
 .pc-name { margin: 0; font-size: 18px; font-weight: 700; }
 .pc-price { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .pc-price strong { font-size: 18px; } .pc-price s { color: var(--text-3); font-size: 15px; }

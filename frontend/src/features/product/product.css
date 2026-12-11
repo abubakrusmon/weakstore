@@ -4,7 +4,7 @@
 .pp-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .pp-info { display: flex; flex-direction: column; gap: 16px; }
 .pp-info h1 { margin: 0; font-size: 40px; line-height: 1.1; }
-.pp-brand { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+.pp-brand { color: var(--accent-soft); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
 
 .gal-main { aspect-ratio: 1 / 1; background: var(--img-bg); border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; }
 .gal-main img { width: 100%; height: 100%; object-fit: contain; }
@@ -28,11 +28,11 @@
 .pp-price { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .pp-price strong { font-size: 34px; }
 .pp-price s { color: var(--text-3); font-size: 18px; }
-.pp-off { background: var(--accent); font-weight: 800; padding: 2px 8px; }
+.pp-off { background: var(--accent-solid); font-weight: 800; padding: 2px 8px; }
 .pp-stock { margin: 0; font-weight: 600; }
 .pp-stock.ok { color: var(--ok); } .pp-stock.no { color: var(--text-3); }
 .pp-buy { display: flex; gap: 12px; align-items: stretch; }
-.qty { display: inline-flex; align-items: center; border: 1px solid var(--border-chip); }
+.qty { display: inline-flex; align-items: center; border: 1px solid var(--field-border); }
 .qty button { width: 40px; align-self: stretch; background: transparent; color: var(--text); border: 0; font-size: 20px; cursor: pointer; }
 .qty button:disabled { color: var(--text-3); cursor: default; }
 .qty output { min-width: 36px; text-align: center; font-weight: 700; }

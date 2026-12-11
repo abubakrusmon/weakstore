@@ -21,7 +21,7 @@
 .ftr-copy { padding-block: 40px; color: var(--text-3); font-size: 14px; }
 @media (max-width: 1120px) { .nav { display: none; } .burger { display: inline-flex; } }
 
-.cart-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 5px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; }
+.cart-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 5px; background: var(--accent-solid); color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; }
 
 /* Телефон: шапка не должна вылезать за экран */
 .hdr-in { min-width: 0; }
@@ -51,7 +51,7 @@
 .cart-ib { position: relative; justify-content: center; padding: 0; width: 48px; }
 .cart-badge-abs { position: absolute; top: 5px; right: 2px; margin: 0; min-width: 18px; height: 18px; font-size: 11px; }
 .pm { position: relative; margin-left: 4px; }
-.pm-av { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; border: 0; cursor: pointer; background: var(--accent); color: #fff; font: inherit; font-weight: 800; font-size: 17px; transition: transform .15s, box-shadow .15s; }
+.pm-av { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; border: 0; cursor: pointer; background: var(--accent-solid); color: #fff; font: inherit; font-weight: 800; font-size: 17px; transition: transform .15s, box-shadow .15s; }
 .pm-av:hover { transform: scale(1.06); }
 .pm-av[aria-expanded='true'] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
 .pm-av-lg { width: 46px; height: 46px; flex: none; cursor: default; }
@@ -71,7 +71,7 @@
 .hs-wrap { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; padding-inline: 12px; }
 .hs { position: relative; display: flex; align-items: center; width: 100%; max-width: 340px; }
 .hs-ic { position: absolute; left: 14px; color: var(--text-3); pointer-events: none; }
-.hs input { width: 100%; height: 42px; padding: 0 14px 0 40px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-chip); font-size: 15px; transition: width .2s, border-color .15s, box-shadow .15s; }
+.hs input { width: 100%; height: 42px; padding: 0 14px 0 40px; border-radius: 999px; background: var(--surface); border: 1px solid var(--field-border); font-size: 15px; transition: width .2s, border-color .15s, box-shadow .15s; }
 .hs input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .hs-pop { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: 380px; max-width: 90vw; padding: 6px; background: var(--surface); border: 1px solid var(--border-chip); border-radius: 16px; box-shadow: 0 18px 44px rgba(0,0,0,.3); z-index: 70; }
 .hs-item { display: flex; justify-content: space-between; gap: 14px; padding: 10px 12px; border-radius: 10px; color: var(--text); font-size: 15px; }
@@ -103,7 +103,7 @@
 .tabbar a.active { color: var(--accent-soft); }
 .tab-ic { position: relative; display: inline-flex; }
 .tab-ic .cart-badge { position: absolute; top: -6px; right: -12px; margin: 0; min-width: 18px; height: 18px; font-size: 11px; }
-.tab-av { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; }
+.tab-av { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--accent-solid); color: #fff; font-size: 13px; font-weight: 800; }
 .tab-av img { width: 100%; height: 100%; object-fit: cover; }
 .tabbar a.active .tab-av { box-shadow: 0 0 0 2px var(--accent-soft); }
 @media (max-width: 640px) {

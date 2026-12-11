@@ -35,10 +35,10 @@
 
 .cr-tabs { position: relative; display: flex; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
 .cr-seg { position: relative; z-index: 1; flex: 1; min-height: 48px; padding: 0 8px; text-align: center; border: 0;border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; }
-.cr-seg.on { background: var(--accent); color: #fff; }
+.cr-seg.on { background: var(--accent-solid); color: #fff; }
 @supports selector(:has(*)) {
   .cr-seg.on { background: transparent; }
-  .cr-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform var(--dur-slow) var(--ease-out); }
+  .cr-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 10px; background: linear-gradient(135deg, var(--accent-solid), var(--accent-solid-hover)); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-solid) 30%, transparent); transition: transform var(--dur-slow) var(--ease-out); }
   .cr-tabs:has(> .on:nth-child(2))::before { transform: translateX(100%); }
   .cr-tabs:has(> .on:nth-child(3))::before { transform: translateX(200%); }
 }
@@ -96,7 +96,7 @@ a.cr-card:active { transform: scale(.98); }
 .cr-kv .strong dt, .cr-kv .strong dd { color: var(--text); font-size: 17px; }
 .cr-top > .cr-top-side { flex-direction: row; align-items: center; gap: 10px; }
 .cr-bell { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; color: var(--text); }
-.cr-bell b { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center; background: var(--accent); color: #fff; }
+.cr-bell b { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center; background: var(--accent-solid); color: #fff; }
 .cr-offline { margin: 0; padding: 8px 16px; text-align: center; font-weight: 700; background: #b45309; color: #fff; }
 .cr-fail { display: flex; flex-direction: column; gap: 8px; }
 .cr-call { display: flex; flex-direction: column; gap: 8px; }

@@ -1,3 +1,4 @@
+import { Icon } from './icons'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Select } from '@/shared/ui/Select'
@@ -46,7 +47,7 @@ export function ReviewsPage() {
               <div><strong>{r.productName}</strong><div className="adm-muted">{r.userName} · {dateTime(r.createdAt)}</div></div>
               <span className={`pill ${tone(r.status)}`}>{t(label(r.status))}</span>
             </div>
-            <div aria-label={t('Оценка {n} из 5', { n: r.rating })}>{'★'.repeat(r.rating)}{'☆'.repeat(Math.max(0, 5 - r.rating))}</div>
+            <div className="adm-stars" role="img" aria-label={t('Оценка {n} из 5', { n: r.rating })}>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={n <= r.rating ? 'on' : undefined}><Icon name="star" /></span>)}</div>
             {r.text && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{r.text}</p>}
             {r.photoUrls.length > 0 && <div className="adm-photos">{r.photoUrls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={t('Фото из отзыва')} loading="lazy" /></a>)}</div>}
             {r.rejectReason && <p className="adm-muted">{t('Причина отклонения:')} {r.rejectReason}</p>}

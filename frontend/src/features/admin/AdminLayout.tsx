@@ -7,6 +7,7 @@ import { Icon } from './icons'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
 import './admin.css'
 import '@/shared/ui/panel.css'
+import { useSegments } from '@/shared/lib/motion'
 
 const items = [
   { to: '/admin', label: 'Обзор', end: true, perm: null, icon: 'home' },
@@ -44,6 +45,8 @@ export function AdminLayout() {
   const isSuper = user?.type === 'SuperAdmin'
   const { pathname } = useLocation()
   const navRef = useRef<HTMLElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useSegments(rootRef)
   const [pill, setPill] = useState<{ y: number; h: number } | null>(null)
   // Положение активного пункта меняется с адресом, правами и языком, поэтому сверяем после каждой отрисовки.
   const measurePill = useCallback(() => {
@@ -70,7 +73,7 @@ export function AdminLayout() {
     </NavLink>
   )
   return (
-    <div className="adm">
+    <div className="adm" ref={rootRef}>
       <div className={'adm-shade' + (open ? ' open' : '')} aria-hidden="true" onClick={() => setOpen(false)} />
       <aside className={'adm-side' + (open ? ' open' : '')} aria-label={t('Меню панели')}>
         <Link to="/admin" className="adm-logo">WeakStore<small>{t(isSuper ? 'Супер-админ' : 'Админ')}</small></Link>

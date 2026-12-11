@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
 /**
  * Можно ли двигать что-то из кода. Спрашиваем именно «движение разрешено»: если браузер
@@ -40,4 +40,29 @@ export function usePresence<T>(value: T, ms = 160) {
     return () => window.clearTimeout(id)
   }, [value, ms])
   return { shown: last.current, leaving: !value && !!last.current }
+}
+
+/** Подсветка выбранной кнопки в .adm-seg переезжает: ширины разные, поэтому меряем. */
+export function useSegments(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const place = () => root.querySelectorAll<HTMLElement>('.adm-seg').forEach((seg) => {
+      const on = seg.querySelector<HTMLElement>(':scope > .on')
+      seg.classList.toggle('has-pill', !!on?.offsetWidth)
+      if (!on?.offsetWidth) return
+      for (const [name, value] of [['--x', on.offsetLeft], ['--y', on.offsetTop], ['--w', on.offsetWidth], ['--h', on.offsetHeight]] as const)
+        seg.style.setProperty(name, `${value}px`)
+    })
+    place()
+    const watch = new MutationObserver(place)
+    watch.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    window.addEventListener('resize', place)
+    document.fonts?.addEventListener('loadingdone', place)
+    return () => {
+      watch.disconnect()
+      window.removeEventListener('resize', place)
+      document.fonts?.removeEventListener('loadingdone', place)
+    }
+  }, [ref])
 }

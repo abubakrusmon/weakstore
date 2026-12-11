@@ -58,6 +58,7 @@
 /* --- движение, тени и цвета статусов: одно место для всех панелей --- */
 :root {
   --ease-out: cubic-bezier(.22,.61,.36,1); --ease-spring: cubic-bezier(.34,1.56,.64,1);
+  --r-panel: 16px; --r-input: 12px;
   --dur-fast: 140ms; --dur: 220ms; --dur-slow: 360ms;
   --shadow-1: 0 1px 2px rgba(16,24,40,.05), 0 2px 8px rgba(16,24,40,.05);
   --shadow-2: 0 4px 10px rgba(16,24,40,.07), 0 12px 28px rgba(16,24,40,.10);
