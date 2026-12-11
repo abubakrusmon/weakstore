@@ -5,12 +5,13 @@ import { messageOf } from '@/features/auth/errors'
 import { cartApi, statusLabel } from '@/features/cart/cartApi'
 import { Button } from '@/shared/ui/Button'
 import { dateTime, money } from '@/shared/lib/format'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function OrdersPage() {
   const [page, setPage] = useState(1)
   const q = useQuery({ queryKey: ['orders', page], queryFn: () => cartApi.orders(page, 10), retry: false })
 
-  if (q.isPending) return <p aria-busy="true">Загрузка…</p>
+  if (q.isPending) return <Skeleton variant="list" />
   if (q.isError) return <p role="alert" className="form-error">{messageOf(q.error)}</p>
   const { items, total, pageSize } = q.data
   if (items.length === 0) {

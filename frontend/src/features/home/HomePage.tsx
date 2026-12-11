@@ -7,6 +7,7 @@ import { useI18n } from '@/shared/i18n/I18n'
 import { useAuth } from '@/features/auth/AuthContext'
 import { VideoShowcase } from './VideoShowcase'
 import { Icon } from '@/features/admin/icons'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import './home.css'
 
 const advantages = [
@@ -291,14 +292,14 @@ export function HomePage() {
   const shopper = !!user
   const cats = useQuery({ queryKey: ['categories'], queryFn: catalogApi.categories, enabled: shopper })
   const top = (cats.data ?? []).filter((c) => !c.parentId)
-  if (status === 'loading') return <p className="container" style={{ paddingTop: 64 }} role="status">{t('Загрузка…')}</p>
+  if (status === 'loading') return <div className="container" style={{ paddingTop: 64 }}><Skeleton variant="cards" /></div>
   if (!shopper) return <GuestHome />
 
   return (
     <>
       <section className="container sect" aria-labelledby="h-cats">
         <div className="sect-head"><h2 id="h-cats">{t('Категории')}</h2><Link to="/catalog" className="more">{t('Весь каталог →')}</Link></div>
-        {cats.isLoading && <p role="status" className="muted">{t('Загрузка…')}</p>}
+        {cats.isLoading && <Skeleton variant="cards" />}
         {cats.isError && <p role="alert" className="muted">{t('Не удалось загрузить категории.')}</p>}
         {cats.isError && (
           <div className="cats">

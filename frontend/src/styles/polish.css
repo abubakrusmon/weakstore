@@ -73,3 +73,26 @@
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px) scale(.96); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- витрина и кабинет: то же движение, что и в панелях --- */
+.btn { transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.btn:active:not(:disabled), .chip:active, .tab:active, .pm-item:active, .lang-chip:active { transform: scale(.97); }
+:is(.chip, .tab, .pm-item, .lang-chip, .acc-tabs a, .tabbar a, input, textarea) { transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+
+/* страницы появляются каскадом */
+:is(.account, .cart, .checkout, .done, .auth, .info, .static-page, .pp, .hub) > *, .grid-products > *, .acc-tabs ~ * > * { animation: rise var(--dur-slow) var(--ease-out) backwards; }
+:is(.account, .cart, .checkout, .done, .auth, .info, .static-page, .pp, .hub, .grid-products) > :nth-child(2) { animation-delay: 40ms; }
+:is(.account, .cart, .checkout, .done, .auth, .info, .static-page, .pp, .hub, .grid-products) > :nth-child(3) { animation-delay: 80ms; }
+:is(.account, .cart, .checkout, .done, .auth, .info, .static-page, .pp, .hub, .grid-products) > :nth-child(4) { animation-delay: 120ms; }
+:is(.grid-products) > :nth-child(5) { animation-delay: 160ms; }
+:is(.grid-products) > :nth-child(6) { animation-delay: 200ms; }
+:is(.grid-products) > :nth-child(7) { animation-delay: 240ms; }
+:is(.grid-products) > :nth-child(8) { animation-delay: 280ms; }
+
+/* без мыши подъём «залипает» после касания, поэтому его там нет */
+@media (hover: none) {
+  .btn:hover:not(:disabled), .pc:hover, .cat:hover, :is(.adm, .cr) .btn:hover:not(:disabled), .adm-stat:hover, a.cr-card:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}

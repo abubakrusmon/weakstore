@@ -5,6 +5,7 @@ import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
 import { money } from '@/shared/lib/format'
 import { awaitingPayment, cartApi, methodLabel, payStatusLabel, statusLabel } from './cartApi'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import './cart.css'
 
 export function OrderDonePage() {
@@ -15,7 +16,7 @@ export function OrderDonePage() {
   const [busy, setBusy] = useState(false)
   const q = useQuery({ queryKey: ['order', id], queryFn: () => cartApi.order(id), retry: false })
 
-  if (q.isPending) return <section className="container done" aria-busy="true">Загрузка…</section>
+  if (q.isPending) return <section className="container done"><Skeleton variant="list" /></section>
   if (q.isError || !q.data) {
     return (
       <section className="container done">

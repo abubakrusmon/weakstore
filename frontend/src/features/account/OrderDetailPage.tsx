@@ -5,6 +5,7 @@ import { messageOf } from '@/features/auth/errors'
 import { awaitingPayment, canCancel, cartApi, methodLabel, payStatusLabel, statusLabel } from '@/features/cart/cartApi'
 import { Button } from '@/shared/ui/Button'
 import { dateTime, money } from '@/shared/lib/format'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function OrderDetailPage() {
   const { id = '' } = useParams()
@@ -24,7 +25,7 @@ export function OrderDetailPage() {
     onError: (e) => setErr(messageOf(e)),
   })
 
-  if (q.isPending) return <p aria-busy="true">Загрузка…</p>
+  if (q.isPending) return <Skeleton variant="list" />
   if (q.isError || !q.data) return <div className="acc-empty"><h2>Заказ не найден</h2><Link to="/account" className="btn btn-secondary">К заказам</Link></div>
   const o = q.data
 
@@ -58,7 +59,7 @@ export function OrderDetailPage() {
 
       {receiptOpen && (
         <section className="acc-receipt" aria-label="Квитанция">
-          {receipt.isPending && <p aria-busy="true">Загрузка…</p>}
+          {receipt.isPending && <Skeleton variant="form" />}
           {receipt.isError && <p role="alert" className="form-error">{messageOf(receipt.error)}</p>}
           {receipt.data && (
             <>

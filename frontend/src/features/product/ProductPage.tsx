@@ -10,6 +10,7 @@ import { NotifyForm } from './NotifyForm'
 import { productApi } from './productApi'
 import { catalogApi } from '@/features/catalog/catalogApi'
 import { defaultVariant, matchVariant, optionLabel, selectOption, valueInStock, warrantyText, type Selection } from './variantSelect'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import './product.css'
 
 export function ProductPage() {
@@ -47,7 +48,7 @@ export function ProductPage() {
   })
   useEffect(() => { add.reset() }, [variant?.id, qty]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isPending) return <section className="container pp-state" aria-busy="true">Загрузка…</section>
+  if (q.isPending) return <section className="container pp-state"><Skeleton variant="list" /></section>
   if (q.isError || !product) {
     const notFound = q.error instanceof ApiError && q.error.status === 404
     return (

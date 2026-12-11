@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { messageOf } from '@/features/auth/errors'
 import { cartApi } from '@/features/cart/cartApi'
 import { dateTime } from '@/shared/lib/format'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 const typeRu: Record<string, string> = { Accrual: 'Начисление', Spend: 'Списание', Expire: 'Сгорание', Refund: 'Возврат', Manual: 'Корректировка' }
 
 export function BonusesPage() {
   const q = useQuery({ queryKey: ['bonuses'], queryFn: cartApi.bonuses, retry: false })
-  if (q.isPending) return <p aria-busy="true">Загрузка…</p>
+  if (q.isPending) return <Skeleton variant="list" />
   if (q.isError) return <p role="alert" className="form-error">{messageOf(q.error)}</p>
   const b = q.data
   if (!b.isEnabled) return <p>Бонусная программа сейчас отключена.</p>

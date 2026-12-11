@@ -13,6 +13,7 @@ import { PhoneInput } from '@/shared/ui/PhoneInput'
 import { money } from '@/shared/lib/format'
 import { cartApi, slotLabel, type CheckoutInput, type DeliveryType, type PaymentMethod } from './cartApi'
 import { useCart } from './useCart'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import './cart.css'
 
 const payments: { value: PaymentMethod; label: string }[] = [
@@ -65,7 +66,7 @@ export function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved.data])
 
-  if (isPending) return <section className="container checkout" aria-busy="true">Загрузка…</section>
+  if (isPending) return <section className="container checkout"><Skeleton variant="form" /></section>
   const selected = cart?.items.filter((i) => i.isSelected) ?? []
   if (!cart || selected.length === 0) {
     return (

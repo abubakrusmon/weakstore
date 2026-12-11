@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/Button'
 import { money, plural } from '@/shared/lib/format'
 import { cartApi, type Cart, type CartItem } from './cartApi'
 import { useCart } from './useCart'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import './cart.css'
 
 export function CartPage() {
@@ -35,7 +36,7 @@ export function CartPage() {
     await run(() => cartApi.add(r.variantId, r.quantity))
   }
 
-  if (isPending) return <section className="container cart-state" aria-busy="true">Загрузка…</section>
+  if (isPending) return <section className="container cart-state"><Skeleton variant="list" /></section>
   if (isError || !cart) {
     return (
       <section className="container cart-state">

@@ -4,6 +4,7 @@ import { messageOf } from '@/features/auth/errors'
 import { cartApi, type AddressInput, type SavedAddress } from '@/features/cart/cartApi'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { Skeleton } from '@/shared/ui/Skeleton'
 
 const empty: AddressInput = { text: '', lat: null, lng: null, entrance: null, floor: null, apartment: null, intercom: null, comment: null, isDefault: false }
 const toInput = (a: SavedAddress): AddressInput => ({
@@ -35,7 +36,7 @@ export function AddressesPage() {
   }
   const set = (k: keyof AddressInput, v: string) => setEditing((s) => s && { ...s, form: { ...s.form, [k]: k === 'text' ? v : nul(v) } })
 
-  if (q.isPending) return <p aria-busy="true">Загрузка…</p>
+  if (q.isPending) return <Skeleton variant="list" />
   if (q.isError) return <p role="alert" className="form-error">{messageOf(q.error)}</p>
   const f = editing?.form
 
