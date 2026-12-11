@@ -1,3 +1,4 @@
+import { translate } from '@/shared/i18n/I18n'
 import { tokenStore } from '@/shared/api/client'
 
 const auth = (): HeadersInit => (tokenStore.get() ? { Authorization: `Bearer ${tokenStore.get()}` } : {})
@@ -21,14 +22,14 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 export async function uploadAvatar(file: File): Promise<void> {
-  if (!file.type.startsWith('image/')) throw new Error('Выберите картинку (JPEG, PNG или WebP).')
+  if (!file.type.startsWith('image/')) throw new Error(translate('Выберите картинку (JPEG, PNG или WebP).'))
   let blob: Blob
-  try { blob = await shrink(file) } catch { throw new Error('Не удалось прочитать картинку.') }
+  try { blob = await shrink(file) } catch { throw new Error(translate('Не удалось прочитать картинку.')) }
   const r = await fetch('/api/avatar', { method: 'PUT', headers: { ...auth(), 'Content-Type': 'image/jpeg' }, credentials: 'include', body: blob })
-  if (!r.ok) throw new Error('Не удалось загрузить фото.')
+  if (!r.ok) throw new Error(translate('Не удалось загрузить фото.'))
 }
 
 export async function removeAvatar(): Promise<void> {
   const r = await fetch('/api/avatar', { method: 'DELETE', headers: auth(), credentials: 'include' })
-  if (!r.ok) throw new Error('Не удалось удалить фото.')
+  if (!r.ok) throw new Error(translate('Не удалось удалить фото.'))
 }

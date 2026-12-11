@@ -1,5 +1,5 @@
 import { apiUpload } from '@/shared/api/client'
-import { fill, type Translate } from '@/shared/i18n/I18n'
+import { fill, translate, type Translate } from '@/shared/i18n/I18n'
 import { request, timeout, tracked } from './net'
 
 export type Transport = 'OnFoot' | 'Bicycle' | 'Car'
@@ -87,8 +87,8 @@ export const PHOTO_MAX_PER_ORDER = 5
 
 /** Проверка до отправки: тип и размер. Возвращает текст ошибки или null. */
 export function photoProblem(file: File): string | null {
-  if (!PHOTO_TYPES.includes(file.type)) return 'Нужна картинка в формате JPEG, PNG или WebP.'
-  if (file.size > PHOTO_MAX_BYTES) return 'Файл слишком большой (максимум 5 МБ).'
+  if (!PHOTO_TYPES.includes(file.type)) return translate('Нужна картинка в формате JPEG, PNG или WebP.')
+  if (file.size > PHOTO_MAX_BYTES) return translate('Файл слишком большой (максимум 5 МБ).')
   return null
 }
 

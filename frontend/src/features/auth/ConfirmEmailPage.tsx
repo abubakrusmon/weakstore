@@ -8,8 +8,10 @@ import { useAuth } from './AuthContext'
 import { messageOf } from './errors'
 import { homeFor } from './roles'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function ConfirmEmailPage() {
+  const { t } = useI18n()
   const { user, updateUser } = useAuth()
   const nav = useNavigate()
   const [code, setCode] = useState('')
@@ -24,11 +26,11 @@ export function ConfirmEmailPage() {
     try {
       const r = await authApi.sendEmailCode()
       setWait(r.resendAfterSeconds)
-      setInfo(`Мы отправили код на ${r.email}. Он действует ${Math.round(r.expiresInSeconds / 60)} минут.`)
+      setInfo(t('Мы отправили код на {e}. Он действует {m} минут.', { e: r.email, m: Math.round(r.expiresInSeconds / 60) }))
     } catch (err) {
       if (err instanceof ApiError && err.code === 'email_code_cooldown') {
         setWait(60)
-        setInfo('Код уже отправлен. Проверьте почту, в том числе папку «Спам».')
+        setInfo(t('Код уже отправлен. Проверьте почту, в том числе папку «Спам».'))
       } else setError(messageOf(err))
     }
   }, [])
@@ -51,9 +53,9 @@ export function ConfirmEmailPage() {
   if (user.emailConfirmed) {
     return (
       <section className="auth">
-        <h1>E-mail подтверждён</h1>
-        <p className="sub" role="status">Адрес {user.email} подтверждён. Теперь мы можем присылать вам письма о заказах.</p>
-        <Button full onClick={() => nav(homeFor(user.type), { replace: true })}>Продолжить</Button>
+        <h1>{t('E-mail подтверждён')}</h1>
+        <p className="sub" role="status">{t('Адрес {e} подтверждён. Теперь мы можем присылать вам письма о заказах.', { e: user.email ?? '' })}</p>
+        <Button full onClick={() => nav(homeFor(user.type), { replace: true })}>{t('Продолжить')}</Button>
       </section>
     )
   }
@@ -61,9 +63,9 @@ export function ConfirmEmailPage() {
   if (!user.email) {
     return (
       <section className="auth">
-        <h1>Подтверждение e-mail</h1>
-        <p className="sub">В вашем профиле не указан e-mail. Добавьте его в личном кабинете, и мы пришлём код.</p>
-        <div className="links"><Link to="/account">Личный кабинет</Link></div>
+        <h1>{t('Подтверждение e-mail')}</h1>
+        <p className="sub">{t('В вашем профиле не указан e-mail. Добавьте его в личном кабинете, и мы пришлём код.')}</p>
+        <div className="links"><Link to="/account">{t('Личный кабинет')}</Link></div>
       </section>
     )
   }
@@ -78,19 +80,19 @@ export function ConfirmEmailPage() {
 
   return (
     <section className="auth">
-      <h1>Подтвердите e-mail</h1>
-      <p className="sub">Введите 6-значный код из письма, которое мы отправили на {user.email}.</p>
+      <h1>{t('Подтвердите e-mail')}</h1>
+      <p className="sub">{t('Введите 6-значный код из письма, которое мы отправили на {e}.', { e: user.email ?? '' })}</p>
       <form onSubmit={submit} noValidate>
-        <CodeInput label="Код из письма" value={code} onChange={setCode} autoFocus />
+        <CodeInput label={t('Код из письма')} value={code} onChange={setCode} autoFocus />
         {info && <p role="status" className="form-info">{info}</p>}
         {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" full disabled={busy || code.length !== 6}>Подтвердить</Button>
+        <Button type="submit" full disabled={busy || code.length !== 6}>{t('Подтвердить')}</Button>
       </form>
       <div className="links">
         <button type="button" className="link-btn" disabled={wait > 0} onClick={() => void send()}>
-          {wait > 0 ? `Отправить код снова через ${wait} с` : 'Отправить код снова'}
+          {wait > 0 ? t('Отправить код снова через {n} с', { n: wait }) : t('Отправить код снова')}
         </button>
-        <Link to={homeFor(user.type)}>Позже</Link>
+        <Link to={homeFor(user.type)}>{t('Позже')}</Link>
       </div>
     </section>
   )

@@ -26,7 +26,7 @@ export function OrderCard({ o }: { o: CourierOrder }) {
       <div className="cr-meta">
         {o.slotFrom && <span>{hhmm(o.slotFrom)}–{hhmm(o.slotTo)}</span>}
         {o.distanceMeters != null && <span>{distanceLabel(o.distanceMeters, t)}</span>}
-        <span>{t(plural(o.itemsCount, 'место', 'места', 'мест').replace(String(o.itemsCount), '{n}'), { n: o.itemsCount })}</span>
+        <span>{t(plural(o.itemsCount, t('место'), t('места'), t('мест')).replace(String(o.itemsCount), '{n}'), { n: o.itemsCount })}</span>
       </div>
       <div className="cr-card-foot">
         {due && <span className={'cr-due ' + due.tone}>{due.text}</span>}

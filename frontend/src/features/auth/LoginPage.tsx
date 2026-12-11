@@ -9,8 +9,10 @@ import { useAuth, type Outcome } from './AuthContext'
 import { messageOf } from './errors'
 import { isTjDigits, tjPhone } from './roles'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function LoginPage() {
+  const { t } = useI18n()
   const { accept } = useAuth()
   const nav = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from
@@ -37,46 +39,46 @@ export function LoginPage() {
   const submitPassword = (e: FormEvent) => { e.preventDefault(); void run(async () => go(await accept(await authApi.login(login.trim(), password)))) }
   const sendCode = (e: FormEvent) => {
     e.preventDefault()
-    if (!isTjDigits(phone)) return setError('Введите 9 цифр номера после +992')
+    if (!isTjDigits(phone)) return setError(t('Введите 9 цифр номера после +992'))
     void run(async () => { await authApi.sendOtp(tjPhone(phone)); setSent(true) })
   }
   const submitCode = (e: FormEvent) => { e.preventDefault(); void run(async () => go(await accept(await authApi.verifyOtp(tjPhone(phone), code.trim())))) }
 
   return (
     <section className="auth">
-      <h1>Вход</h1>
-      <p className="sub">Войдите, чтобы видеть заказы и оформлять покупки быстрее.</p>
-      <div className="tabs" role="tablist" aria-label="Способ входа">
-        <button type="button" role="tab" className="tab" aria-selected={mode === 'password'} onClick={() => setMode('password')}>По паролю</button>
-        <button type="button" role="tab" className="tab" aria-selected={mode === 'sms'} onClick={() => setMode('sms')}>По SMS</button>
+      <h1>{t('Вход')}</h1>
+      <p className="sub">{t('Войдите, чтобы видеть заказы и оформлять покупки быстрее.')}</p>
+      <div className="tabs" role="tablist" aria-label={t('Способ входа')}>
+        <button type="button" role="tab" className="tab" aria-selected={mode === 'password'} onClick={() => setMode('password')}>{t('По паролю')}</button>
+        <button type="button" role="tab" className="tab" aria-selected={mode === 'sms'} onClick={() => setMode('sms')}>{t('По SMS')}</button>
       </div>
 
       {mode === 'password' ? (
         <form onSubmit={submitPassword}>
-          <Input label="Телефон или e-mail" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required />
-          <Input label="Пароль" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Input label={t('Телефон или e-mail')} autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required />
+          <Input label={t('Пароль')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           {error && <p role="alert" className="form-error">{error}</p>}
-          <Button type="submit" full disabled={busy}>Войти</Button>
+          <Button type="submit" full disabled={busy}>{t('Войти')}</Button>
         </form>
       ) : !sent ? (
         <form onSubmit={sendCode}>
-          <PhoneInput label="Телефон" value={phone} onChange={setPhone} required />
+          <PhoneInput label={t('Телефон')} value={phone} onChange={setPhone} required />
           {error && <p role="alert" className="form-error">{error}</p>}
-          <Button type="submit" full disabled={busy}>Получить код</Button>
+          <Button type="submit" full disabled={busy}>{t('Получить код')}</Button>
         </form>
       ) : (
         <form onSubmit={submitCode}>
-          <p className="notice">Код отправлен на {tjPhone(phone)}</p>
-          <CodeInput label="Код из SMS" value={code} onChange={setCode} autoFocus />
+          <p className="notice">{t('Код отправлен на {p}', { p: tjPhone(phone) })}</p>
+          <CodeInput label={t('Код из SMS')} value={code} onChange={setCode} autoFocus />
           {error && <p role="alert" className="form-error">{error}</p>}
-          <Button type="submit" full disabled={busy || code.length !== 6}>Войти</Button>
-          <Button variant="secondary" full onClick={() => { setSent(false); setCode(''); setError('') }}>Изменить номер</Button>
+          <Button type="submit" full disabled={busy || code.length !== 6}>{t('Войти')}</Button>
+          <Button variant="secondary" full onClick={() => { setSent(false); setCode(''); setError('') }}>{t('Изменить номер')}</Button>
         </form>
       )}
 
       <div className="links">
-        <Link to="/forgot-password">Забыли пароль?</Link>
-        <Link to="/register">Создать аккаунт</Link>
+        <Link to="/forgot-password">{t('Забыли пароль?')}</Link>
+        <Link to="/register">{t('Создать аккаунт')}</Link>
       </div>
     </section>
   )

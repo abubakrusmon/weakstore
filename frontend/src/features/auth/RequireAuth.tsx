@@ -3,12 +3,14 @@ import type { UserType } from '@/shared/api/types'
 import { useAuth } from './AuthContext'
 import { homeFor } from './roles'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { useI18n } from '@/shared/i18n/I18n'
 
 /** Пускает только вошедших; при `roles` — только указанные типы пользователей. */
 export function RequireAuth({ roles }: { roles?: UserType[] }) {
+  const { t } = useI18n()
   const { status, user } = useAuth()
   const loc = useLocation()
-  if (status === 'loading') return <div className="container" style={{ paddingTop: 64 }}><Skeleton variant="table" label="Загрузка…" /></div>
+  if (status === 'loading') return <div className="container" style={{ paddingTop: 64 }}><Skeleton variant="table" label={t('Загрузка…')} /></div>
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
   if (roles && !roles.includes(user.type)) return <Navigate to={homeFor(user.type)} replace />
   return <Outlet />
@@ -27,9 +29,10 @@ export function PasswordGate() {
 
 /** Страницы входа/регистрации: вошедшего отправляем в его панель. */
 export function GuestOnly() {
+  const { t } = useI18n()
   const { status, user } = useAuth()
   const loc = useLocation()
-  if (status === 'loading') return <div className="container" style={{ paddingTop: 64 }}><Skeleton variant="table" label="Загрузка…" /></div>
+  if (status === 'loading') return <div className="container" style={{ paddingTop: 64 }}><Skeleton variant="table" label={t('Загрузка…')} /></div>
   if (user) {
     // Только что зарегистрировались с e-mail — сразу ведём вводить 6-значный код из письма.
     const justRegistered = loc.pathname === '/register' && user.type === 'Customer' && !!user.email && !user.emailConfirmed

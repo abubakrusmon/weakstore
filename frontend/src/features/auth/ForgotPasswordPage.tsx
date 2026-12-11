@@ -5,8 +5,10 @@ import { Input } from '@/shared/ui/Input'
 import { authApi } from './authApi'
 import { messageOf } from './errors'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function ForgotPasswordPage() {
+  const { t } = useI18n()
   const nav = useNavigate()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,14 +25,14 @@ export function ForgotPasswordPage() {
 
   return (
     <section className="auth">
-      <h1>Сброс пароля</h1>
-      <p className="sub">Укажите e-mail аккаунта — пришлём 6-значный код для смены пароля.</p>
+      <h1>{t('Сброс пароля')}</h1>
+      <p className="sub">{t('Укажите e-mail аккаунта — пришлём 6-значный код для смены пароля.')}</p>
       <form onSubmit={submit}>
         <Input label="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" full disabled={busy}>Отправить код</Button>
+        <Button type="submit" full disabled={busy}>{t('Отправить код')}</Button>
       </form>
-      <div className="links"><Link to="/login">Назад ко входу</Link></div>
+      <div className="links"><Link to="/login">{t('Назад ко входу')}</Link></div>
     </section>
   )
 }

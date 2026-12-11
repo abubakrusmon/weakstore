@@ -50,7 +50,7 @@ export function CourierLayout() {
   useLocationPing(state !== 'OffShift', onDenied)
   const feed = useQuery({ queryKey: ['courier', 'notifications'], queryFn: courierApi.notifications, refetchInterval: 30_000 })
   const unread = feed.data?.unread ?? 0
-  useEffect(() => { document.title = 'WeakStore — курьер' }, [])
+  useEffect(() => { document.title = t('WeakStore — курьер') }, [])
 
   const tab = (to: string, label: string, icon: string, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => 'cr-tab' + (isActive ? ' active' : '')}>
@@ -94,11 +94,11 @@ export function CourierLayout() {
         ) : <Outlet />}
       </main>
       <nav className="cr-nav" aria-label={t('Разделы курьера')}>
-        {tab('/courier', 'Заказы', 'orders', true)}
-        {tab('/courier/route', 'Маршрут', 'route')}
-        {tab('/courier/chat', 'Чат', 'chat')}
-        {tab('/courier/shift', 'Смена', 'today')}
-        {tab('/courier/stats', 'Итоги', 'money')}
+        {tab('/courier', t('Заказы'), 'orders', true)}
+        {tab('/courier/route', t('Маршрут'), 'route')}
+        {tab('/courier/chat', t('Чат'), 'chat')}
+        {tab('/courier/shift', t('Смена'), 'today')}
+        {tab('/courier/stats', t('Итоги'), 'money')}
       </nav>
     </div>
   )

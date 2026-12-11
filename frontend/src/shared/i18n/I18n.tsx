@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { en, LANGS, tg, type Lang } from './dict'
 import { enPanels, tgPanels } from './dict.panels'
+import { enUi, tgUi } from './dict.ui'
 
 const KEY = 'wk_lang'
-const tables: Record<Lang, Record<string, string>> = { ru: {}, en: { ...en, ...enPanels }, tg: { ...tg, ...tgPanels } }
+const tables: Record<Lang, Record<string, string>> = { ru: {}, en: { ...en, ...enPanels, ...enUi }, tg: { ...tg, ...tgPanels, ...tgUi } }
 
 export type Translate = (ru: string, vars?: Record<string, string | number>) => string
 
@@ -22,8 +23,14 @@ function initial(): Lang {
   return 'ru'
 }
 
+let active: Lang = initial()
+
+/** Перевод вне компонентов (ошибки, подписи в хелперах): берёт язык, выбранный сейчас. */
+export const translate: Translate = (ru, vars) => fill(tables[active][ru] ?? ru, vars)
+
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial)
+  active = lang
   useEffect(() => { document.documentElement.lang = lang === 'tg' ? 'tg' : lang }, [lang])
   const setLang = useCallback((l: Lang) => {
     setLangState(l)

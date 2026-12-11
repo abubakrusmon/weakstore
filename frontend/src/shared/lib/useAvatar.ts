@@ -1,3 +1,4 @@
+import { translate } from '@/shared/i18n/I18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -13,7 +14,7 @@ export function useAvatar() {
   const change = async (fn: () => Promise<void>) => {
     setBusy(true); setError('')
     try { await fn(); await qc.invalidateQueries({ queryKey: ['avatar', user?.id] }) }
-    catch (e) { setError(e instanceof Error ? e.message : 'Ошибка') }
+    catch (e) { setError(e instanceof Error ? e.message : translate('Ошибка')) }
     finally { setBusy(false) }
   }
   return {

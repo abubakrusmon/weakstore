@@ -1,3 +1,4 @@
+import { translate } from '@/shared/i18n/I18n'
 import type { Variant } from './productApi'
 
 export type Selection = Record<string, string>
@@ -38,13 +39,13 @@ export const valueInStock = (variants: Variant[], group: string, value: string) 
   variants.some((v) => optionsOf(v)[group] === value && v.inStock)
 
 export const optionLabel = (code: string) =>
-  ({ memory: 'Память', color: 'Цвет', size: 'Размер' } as Record<string, string>)[code] ?? code
+  ({ memory: translate('Память'), color: translate('Цвет'), size: translate('Размер') } as Record<string, string>)[code] ?? code
 
 export const warrantyText = (months: number) => {
   if (months <= 0) return null
   if (months % 12 === 0) {
     const y = months / 12
-    return `${y} ${y === 1 ? 'год' : y < 5 ? 'года' : 'лет'}`
+    return `${y} ${translate(y === 1 ? 'год' : y < 5 ? 'года' : 'лет')}`
   }
-  return `${months} мес.`
+  return `${months} ${translate('мес.')}`
 }

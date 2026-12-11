@@ -5,6 +5,7 @@ import { money } from '@/shared/lib/format'
 import { catalogApi } from './catalogApi'
 import { Icon } from '@/features/admin/icons'
 import './search.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value)
@@ -13,6 +14,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export function SearchPanel({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
   const nav = useNavigate()
   const [text, setText] = useState('')
   const q = useDebounced(text.trim(), 250)
@@ -33,18 +35,18 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
     <div className="search" role="search">
       <div className="container">
         <form onSubmit={submit} className="search-form">
-          <label htmlFor="site-search" className="sr">Поиск по каталогу</label>
-          <input id="site-search" autoFocus type="search" placeholder="Модель, бренд или аксессуар" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
-          <button type="submit" className="search-go">Найти</button>
-          <button type="button" className="search-x" onClick={onClose} aria-label="Закрыть поиск"><Icon name="close" size={20} /></button>
+          <label htmlFor="site-search" className="sr">{t('Поиск по каталогу')}</label>
+          <input id="site-search" autoFocus type="search" placeholder={t('Модель, бренд или аксессуар')} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+          <button type="submit" className="search-go">{t('Найти')}</button>
+          <button type="button" className="search-x" onClick={onClose} aria-label={t('Закрыть поиск')}><Icon name="close" size={20} /></button>
         </form>
         {q.length >= 2 && (
           <div className="suggest" aria-live="polite">
-            {found.isLoading && <p className="muted">Ищем…</p>}
-            {found.data && found.data.items.length === 0 && <p className="muted">Ничего не найдено. Попробуйте название бренда или модели.</p>}
+            {found.isLoading && <p className="muted">{t('Ищем…')}</p>}
+            {found.data && found.data.items.length === 0 && <p className="muted">{t('Ничего не найдено. Попробуйте название бренда или модели.')}</p>}
             {found.data?.items.map((p) => (
               <Link key={p.id} to={`/product/${p.slug}`} onClick={onClose} className="suggest-item">
-                <span>{p.name}</span><span className="muted">от {money(p.priceFrom)}</span>
+                <span>{p.name}</span><span className="muted">{t('от')} {money(p.priceFrom)}</span>
               </Link>
             ))}
           </div>

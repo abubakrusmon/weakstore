@@ -6,8 +6,10 @@ import { authApi } from './authApi'
 import { useAuth } from './AuthContext'
 import { messageOf } from './errors'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function TwoFactorPage() {
+  const { t } = useI18n()
   const { accept } = useAuth()
   const nav = useNavigate()
   const state = useLocation().state as { challengeToken?: string; from?: string } | null
@@ -27,12 +29,12 @@ export function TwoFactorPage() {
 
   return (
     <section className="auth">
-      <h1>Код подтверждения</h1>
-      <p className="sub">Введите 6-значный код из приложения-аутентификатора или резервный код.</p>
+      <h1>{t('Код подтверждения')}</h1>
+      <p className="sub">{t('Введите 6-значный код из приложения-аутентификатора или резервный код.')}</p>
       <form onSubmit={submit}>
-        <Input label="Код" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
+        <Input label={t('Код')} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
         {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" full disabled={busy}>Подтвердить</Button>
+        <Button type="submit" full disabled={busy}>{t('Подтвердить')}</Button>
       </form>
     </section>
   )

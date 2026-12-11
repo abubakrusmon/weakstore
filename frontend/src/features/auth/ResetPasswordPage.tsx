@@ -7,8 +7,10 @@ import { authApi } from './authApi'
 import { ApiError } from '@/shared/api/client'
 import { messageOf } from './errors'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function ResetPasswordPage() {
+  const { t } = useI18n()
   const email = useSearchParams()[0].get('email') ?? ''
   const [code, setCode] = useState('')
   // Поля нового пароля появляются только после того, как сервер принял код.
@@ -29,20 +31,20 @@ export function ResetPasswordPage() {
 
   const resend = async () => {
     setError(''); setInfo('')
-    try { await authApi.forgot(email); setWait(60); setInfo('Новый код отправлен.') } catch (err) { setError(messageOf(err)) }
+    try { await authApi.forgot(email); setWait(60); setInfo(t('Новый код отправлен.')) } catch (err) { setError(messageOf(err)) }
   }
 
   const check = async (e: FormEvent) => {
     e.preventDefault()
-    if (code.length !== 6) return setError('Введите 6-значный код из письма')
+    if (code.length !== 6) return setError(t('Введите 6-значный код из письма'))
     setBusy(true); setError(''); setInfo('')
     try { await authApi.verifyResetCode(email, code); setVerified(true) } catch (err) { setError(messageOf(err)) } finally { setBusy(false) }
   }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (pw.length < 8) return setError('Пароль — минимум 8 символов')
-    if (pw !== rep) return setError('Пароли не совпадают')
+    if (pw.length < 8) return setError(t('Пароль — минимум 8 символов'))
+    if (pw !== rep) return setError(t('Пароли не совпадают'))
     setBusy(true); setError('')
     try { await authApi.reset(email, code, pw); setDone(true) } catch (err) {
       setError(messageOf(err))
@@ -51,38 +53,38 @@ export function ResetPasswordPage() {
     } finally { setBusy(false) }
   }
 
-  if (!email) return <section className="auth"><h1>Нужен e-mail</h1><div className="links"><Link to="/forgot-password">Запросить код</Link></div></section>
+  if (!email) return <section className="auth"><h1>{t('Нужен e-mail')}</h1><div className="links"><Link to="/forgot-password">{t('Запросить код')}</Link></div></section>
 
   return (
     <section className="auth">
-      <h1>Новый пароль</h1>
+      <h1>{t('Новый пароль')}</h1>
       {done ? (
-        <><p className="notice" role="status">Пароль изменён.</p><div className="links"><Link to="/login">Войти</Link></div></>
+        <><p className="notice" role="status">{t('Пароль изменён.')}</p><div className="links"><Link to="/login">{t('Войти')}</Link></div></>
       ) : verified ? (
         <>
-          <p className="sub" role="status">Код принят. Задайте новый пароль.</p>
+          <p className="sub" role="status">{t('Код принят. Задайте новый пароль.')}</p>
           <form onSubmit={submit} noValidate>
-            <Input label="Новый пароль" type="password" autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} required />
-            <Input label="Повторите пароль" type="password" autoComplete="new-password" value={rep} onChange={(e) => setRep(e.target.value)} required />
+            <Input label={t('Новый пароль')} type="password" autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} required />
+            <Input label={t('Повторите пароль')} type="password" autoComplete="new-password" value={rep} onChange={(e) => setRep(e.target.value)} required />
             {error && <p role="alert" className="form-error">{error}</p>}
-            <Button type="submit" full disabled={busy}>Сохранить</Button>
+            <Button type="submit" full disabled={busy}>{t('Сохранить')}</Button>
           </form>
-          <div className="links"><Link to="/login">Ко входу</Link></div>
+          <div className="links"><Link to="/login">{t('Ко входу')}</Link></div>
         </>
       ) : (
         <>
           <p className="sub">Мы отправили 6-значный код на {email}. Введите его — после проверки можно будет задать новый пароль.</p>
           <form onSubmit={check} noValidate>
-            <CodeInput label="Код из письма" value={code} onChange={setCode} autoFocus />
+            <CodeInput label={t('Код из письма')} value={code} onChange={setCode} autoFocus />
             {info && <p role="status" className="form-info">{info}</p>}
             {error && <p role="alert" className="form-error">{error}</p>}
-            <Button type="submit" full disabled={busy}>Проверить код</Button>
+            <Button type="submit" full disabled={busy}>{t('Проверить код')}</Button>
           </form>
           <div className="links">
             <button type="button" className="link-btn" disabled={wait > 0} onClick={() => void resend()}>
-              {wait > 0 ? `Отправить код снова через ${wait} с` : 'Отправить код снова'}
+              {wait > 0 ? t('Отправить код снова через {n} с', { n: wait }) : t('Отправить код снова')}
             </button>
-            <Link to="/login">Ко входу</Link>
+            <Link to="/login">{t('Ко входу')}</Link>
           </div>
         </>
       )}

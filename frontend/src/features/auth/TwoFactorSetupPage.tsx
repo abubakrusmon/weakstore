@@ -8,8 +8,10 @@ import { useAuth } from './AuthContext'
 import { messageOf } from './errors'
 import { homeFor } from './roles'
 import './auth.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function TwoFactorSetupPage() {
+  const { t } = useI18n()
   const { accept, user } = useAuth()
   const nav = useNavigate()
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null)
@@ -33,29 +35,29 @@ export function TwoFactorSetupPage() {
   if (codes) {
     return (
       <section className="auth">
-        <h1>Резервные коды</h1>
-        <p className="sub">Сохраните их в надёжном месте: каждый код работает один раз, если потеряете телефон.</p>
+        <h1>{t('Резервные коды')}</h1>
+        <p className="sub">{t('Сохраните их в надёжном месте: каждый код работает один раз, если потеряете телефон.')}</p>
         <ul className="codes" style={{ padding: 0 }}>{codes.map((c) => <li key={c}>{c}</li>)}</ul>
         <div style={{ height: 24 }} />
-        <Button full onClick={() => nav(user ? homeFor(user.type) : '/', { replace: true })}>Я сохранил коды</Button>
+        <Button full onClick={() => nav(user ? homeFor(user.type) : '/', { replace: true })}>{t('Я сохранил коды')}</Button>
       </section>
     )
   }
 
   return (
     <section className="auth">
-      <h1>Настройка 2FA</h1>
-      <p className="sub">Для сотрудников вход защищён кодом из приложения (Google Authenticator, Authy и т. п.).</p>
+      <h1>{t('Настройка 2FA')}</h1>
+      <p className="sub">{t('Для сотрудников вход защищён кодом из приложения (Google Authenticator, Authy и т. п.).')}</p>
       {setup && (
         <>
-          <p>Добавьте ключ в приложение вручную:</p>
+          <p>{t('Добавьте ключ в приложение вручную:')}</p>
           <p className="secret" data-testid="secret">{setup.secret}</p>
         </>
       )}
       <form onSubmit={submit} style={{ marginTop: 20 }}>
-        <Input label="Код из приложения" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required />
+        <Input label={t('Код из приложения')} inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required />
         {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" full disabled={busy || !setup}>Включить</Button>
+        <Button type="submit" full disabled={busy || !setup}>{t('Включить')}</Button>
       </form>
     </section>
   )

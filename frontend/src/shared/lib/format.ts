@@ -1,6 +1,7 @@
+import { translate } from '@/shared/i18n/I18n'
 const num = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 /** Магазин работает в сомони (TJS). */
-export const money = (v: number) => `${num.format(v).replace(/[  ]/g, ' ')} сом.`
+export const money = (v: number) => `${num.format(v).replace(/[  ]/g, ' ')} ${translate('сом.')}`
 
 export const discountPercent = (price: number, old?: number | null) =>
   old && old > price ? Math.round((1 - price / old) * 100) : 0

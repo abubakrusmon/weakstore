@@ -1,3 +1,4 @@
+import { translate } from '@/shared/i18n/I18n'
 import { api } from '@/shared/api/client'
 
 export interface CartItem {
@@ -93,7 +94,7 @@ export const cartApi = {
 
 export const slotLabel = (s: Slot) => {
   const [, m, d] = s.date.split('-')
-  return `${d}.${m}, ${s.from.slice(0, 5)}–${s.to.slice(0, 5)} (мест: ${s.freePlaces})`
+  return `${d}.${m}, ${s.from.slice(0, 5)}–${s.to.slice(0, 5)} (${translate('мест')}: ${s.freePlaces})`
 }
 
 const statusRu: Record<string, string> = {

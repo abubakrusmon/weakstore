@@ -11,9 +11,11 @@ import { productApi } from './productApi'
 import { catalogApi } from '@/features/catalog/catalogApi'
 import { defaultVariant, matchVariant, optionLabel, selectOption, valueInStock, warrantyText, type Selection } from './variantSelect'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import './product.css'
+import './product.css'
+import { useI18n } from '@/shared/i18n/I18n'
 
 export function ProductPage() {
+  const { t } = useI18n()
   const { slug = '' } = useParams()
   const q = useQuery({ queryKey: ['product', slug], queryFn: () => productApi.get(slug), retry: false })
   const compat = useQuery({ queryKey: ['compat', slug], queryFn: () => productApi.compatibility(slug), enabled: q.isSuccess, retry: false })
@@ -53,8 +55,8 @@ export function ProductPage() {
     const notFound = q.error instanceof ApiError && q.error.status === 404
     return (
       <section className="container pp-state">
-        <h1>{notFound ? 'Товар не найден' : 'Не удалось загрузить товар'}</h1>
-        <p><Link to="/catalog">Вернуться в каталог</Link></p>
+        <h1>{notFound ? t('Товар не найден') : t('Не удалось загрузить товар')}</h1>
+        <p><Link to="/catalog">{t('Вернуться в каталог')}</Link></p>
       </section>
     )
   }
@@ -69,7 +71,7 @@ export function ProductPage() {
 
   return (
     <article className="container pp">
-      <nav className="pp-crumbs" aria-label="Навигация"><Link to="/catalog">Каталог</Link> / <span>{product.name}</span></nav>
+      <nav className="pp-crumbs" aria-label={t('Навигация')}><Link to="/catalog">{t('Каталог')}</Link> / <span>{product.name}</span></nav>
 
       <div className="pp-top">
         <Gallery images={product.images} name={product.name} />
@@ -93,7 +95,7 @@ export function ProductPage() {
             </fieldset>
           )) : product.variants.length > 1 && (
             <fieldset className="pp-opt">
-              <legend>Вариант</legend>
+              <legend>{t('Вариант')}</legend>
               <div className="pp-chips">
                 {product.variants.map((v) => (
                   <button key={v.id} type="button" aria-pressed={variantId === v.id}
@@ -112,40 +114,40 @@ export function ProductPage() {
                 {variant.oldPrice && off > 0 && <><s>{money(variant.oldPrice)}</s><span className="pp-off">−{off}%</span></>}
               </div>
               <p className={`pp-stock ${variant.inStock ? 'ok' : 'no'}`}>
-                {variant.inStock ? `В наличии: ${plural(variant.available, 'шт.', 'шт.', 'шт.')}` : 'Нет в наличии'}
+                {variant.inStock ? `${t('В наличии')}: ${plural(variant.available, t('шт.'), t('шт.'), t('шт.'))}` : t('Нет в наличии')}
               </p>
 
               {variant.inStock ? (
                 <div className="pp-buy">
-                  <div className="qty" role="group" aria-label="Количество">
-                    <button type="button" aria-label="Меньше" disabled={qty <= 1} onClick={() => setQty((n) => n - 1)}>−</button>
+                  <div className="qty" role="group" aria-label={t('Количество')}>
+                    <button type="button" aria-label={t('Меньше')} disabled={qty <= 1} onClick={() => setQty((n) => n - 1)}>−</button>
                     <output aria-live="polite">{qty}</output>
-                    <button type="button" aria-label="Больше" disabled={qty >= maxQty} onClick={() => setQty((n) => n + 1)}>+</button>
+                    <button type="button" aria-label={t('Больше')} disabled={qty >= maxQty} onClick={() => setQty((n) => n + 1)}>+</button>
                   </div>
-                  <Button onClick={() => add.mutate()} disabled={add.isPending}>В корзину</Button>
+                  <Button onClick={() => add.mutate()} disabled={add.isPending}>{t('В корзину')}</Button>
                 </div>
               ) : <NotifyForm key={variant.id} variantId={variant.id} />}
 
-              {add.isSuccess && <p className="pp-added" role="status">Добавлено в корзину. <Link to="/cart">Перейти в корзину</Link></p>}
-              {add.isError && <p className="pp-err" role="alert">{add.error instanceof ApiError ? add.error.message : 'Не удалось добавить в корзину'}</p>}
+              {add.isSuccess && <p className="pp-added" role="status">{t('Добавлено в корзину.')} <Link to="/cart">{t('Перейти в корзину')}</Link></p>}
+              {add.isError && <p className="pp-err" role="alert">{add.error instanceof ApiError ? add.error.message : t('Не удалось добавить в корзину')}</p>}
             </>
-          ) : <p className="pp-stock no">Такой комбинации нет. Выберите другие опции.</p>}
+          ) : <p className="pp-stock no">{t('Такой комбинации нет. Выберите другие опции.')}</p>}
 
           <ul className="pp-facts">
-            {warranty && <li>Гарантия: <b>{warranty}</b></li>}
-            {variant && <li>Артикул: <b>{variant.sku}</b></li>}
+            {warranty && <li>{t('Гарантия:')} <b>{warranty}</b></li>}
+            {variant && <li>{t('Артикул:')} <b>{variant.sku}</b></li>}
           </ul>
         </div>
       </div>
 
-      {product.description && <section className="pp-sec"><h2>Описание</h2><p>{product.description}</p></section>}
+      {product.description && <section className="pp-sec"><h2>{t('Описание')}</h2><p>{product.description}</p></section>}
 
       {attrs.length > 0 && (
         <section className="pp-sec">
-          <h2>Характеристики</h2>
+          <h2>{t('Характеристики')}</h2>
           <dl className="pp-specs">
             {attrs.map((a) => (
-              <div key={a.code}><dt>{a.name}</dt><dd>{a.value === 'true' ? 'Да' : a.value === 'false' ? 'Нет' : a.value}{a.unit && a.value !== 'true' && a.value !== 'false' ? ` ${a.unit}` : ''}</dd></div>
+              <div key={a.code}><dt>{a.name}</dt><dd>{a.value === 'true' ? t('Да') : a.value === 'false' ? t('Нет') : a.value}{a.unit && a.value !== 'true' && a.value !== 'false' ? ` ${a.unit}` : ''}</dd></div>
             ))}
           </dl>
         </section>
@@ -153,21 +155,21 @@ export function ProductPage() {
 
       {pack.length > 0 && (
         <section className="pp-sec">
-          <h2>Комплектация</h2>
+          <h2>{t('Комплектация')}</h2>
           <ul className="pp-pack">{pack.map((p) => <li key={p}>{p}</li>)}</ul>
         </section>
       )}
 
       {related.length > 0 && (
         <section className="pp-sec">
-          <h2>{(compat.data?.accessories.length ?? 0) > 0 ? 'Подходящие аксессуары' : 'Подходит к моделям'}</h2>
+          <h2>{(compat.data?.accessories.length ?? 0) > 0 ? t('Подходящие аксессуары') : t('Подходит к моделям')}</h2>
           <div className="grid-products">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         </section>
       )}
 
       {recommended.length > 0 && (
         <section className="pp-sec">
-          <h2>Рекомендуем</h2>
+          <h2>{t('Рекомендуем')}</h2>
           <div className="grid-products">{recommended.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         </section>
       )}

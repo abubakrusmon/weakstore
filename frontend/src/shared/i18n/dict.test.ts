@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en, tg } from './dict'
 import { enPanels, tgPanels } from './dict.panels'
+import { enUi, tgUi } from './dict.ui'
 import { courierStatusLabel, ORDER_STATUSES, productStatusLabel, promoTypeLabel, transportLabel } from '@/features/admin/adminApi'
 import { methodLabel, payStatusLabel, statusLabel } from '@/features/cart/cartApi'
 
@@ -24,14 +25,14 @@ const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join()
 describe('переводы', () => {
   it('у каждого текста в t() есть английский и таджикский вариант', () => {
     expect(keys.length).toBeGreaterThan(300)
-    const all = { en: { ...en, ...enPanels }, tg: { ...tg, ...tgPanels } }
+    const all = { en: { ...en, ...enPanels, ...enUi }, tg: { ...tg, ...tgPanels, ...tgUi } }
     expect(keys.filter((k) => !(k in all.en))).toEqual([])
     expect(keys.filter((k) => !(k in all.tg))).toEqual([])
     expect(labels.filter((k) => !(k in all.en) || !(k in all.tg))).toEqual([])
   })
 
   it('подстановки в переводах те же, что в оригинале', () => {
-    const broken = [...Object.entries(enPanels), ...Object.entries(tgPanels)].filter(([ru, other]) => holes(ru) !== holes(other))
+    const broken = [...Object.entries(enPanels), ...Object.entries(tgPanels), ...Object.entries(enUi), ...Object.entries(tgUi)].filter(([ru, other]) => holes(ru) !== holes(other))
     expect(broken).toEqual([])
   })
 })

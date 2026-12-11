@@ -35,8 +35,8 @@ export function ProfileMenu() {
 
   if (!user) return null
   const links = customer
-    ? [{ to: '/account', label: 'Заказы' }, { to: '/account/addresses', label: 'Адреса' }, { to: '/account/bonuses', label: 'Бонусы' }, { to: '/account/profile', label: 'Профиль' }]
-    : [{ to: homeFor(user.type), label: 'Рабочий кабинет' }]
+    ? [{ to: '/account', label: t('Заказы') }, { to: '/account/addresses', label: t('Адреса') }, { to: '/account/bonuses', label: t('Бонусы') }, { to: '/account/profile', label: t('Профиль') }]
+    : [{ to: homeFor(user.type), label: t('Рабочий кабинет') }]
 
   return (
     <div className="pm" ref={root}>
