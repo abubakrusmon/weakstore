@@ -62,3 +62,18 @@
 .qty { height: 48px; }
 .qty button { display: flex; align-items: center; justify-content: center; padding: 0; text-align: center; line-height: 1; }
 .qty output { display: flex; align-items: center; justify-content: center; min-width: 44px; }
+
+/* Отзывы */
+.rv-avg { font-size: 18px; font-weight: 400; color: var(--text-2, var(--text)); }
+.rv-stars { color: #f5a623; letter-spacing: 2px; }
+.rv-stars i { font-style: normal; color: var(--border, #ccc); }
+.rv-form { display: grid; gap: 12px; max-width: 560px; margin-bottom: 24px; }
+.rv-form textarea { font: inherit; padding: 12px; border: 1px solid var(--border, #ccc); border-radius: 12px; background: var(--surface, transparent); color: var(--text); resize: vertical; }
+.rv-pick { display: flex; gap: 4px; }
+.rv-pick button { font-size: 32px; line-height: 1; min-width: 44px; min-height: 44px; background: none; border: 0; cursor: pointer; color: var(--border, #ccc); }
+.rv-pick button.on { color: #f5a623; }
+.rv-hint, .rv-ok { color: var(--text-2, var(--text)); }
+.rv-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 16px; }
+.rv-item { padding-bottom: 16px; border-bottom: 1px solid var(--border, #ddd); }
+.rv-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.rv-item p { margin: 8px 0 0; white-space: pre-wrap; }

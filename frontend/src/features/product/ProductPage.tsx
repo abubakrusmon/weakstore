@@ -7,6 +7,7 @@ import { discountPercent, money, plural } from '@/shared/lib/format'
 import { ProductCard } from '@/features/catalog/ProductCard'
 import { Gallery } from './Gallery'
 import { NotifyForm } from './NotifyForm'
+import { Reviews } from './Reviews'
 import { productApi } from './productApi'
 import { catalogApi } from '@/features/catalog/catalogApi'
 import { defaultVariant, matchVariant, optionLabel, selectOption, valueInStock, warrantyText, type Selection } from './variantSelect'
@@ -166,6 +167,8 @@ export function ProductPage() {
           <div className="grid-products">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         </section>
       )}
+
+      <Reviews slug={product.slug} />
 
       {recommended.length > 0 && (
         <section className="pp-sec">

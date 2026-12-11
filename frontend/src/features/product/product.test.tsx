@@ -37,6 +37,7 @@ beforeEach(() => {
     calls.push({ url, init })
     if (url.includes('/auth/refresh')) return json({ accessToken: 't' })
     if (url.includes('/auth/me')) return json({ user: me, permissions: [] })
+    if (url.includes('/reviews')) return json({ rating: null, count: 0, canReview: true, items: [] })
     if (url.includes('/compatibility')) return json({ accessories: [accessory], models: [] })
     if (url.includes('/notify')) return notifyStatus === 200 ? new Response(null, { status: 204 }) : json({ title: 'Товар уже в наличии.' }, notifyStatus)
     if (url.includes('/store/cart/items')) return json({})
@@ -163,5 +164,24 @@ describe('страница товара', () => {
     await userEvent.click(tabs[1])
     expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('img').some((i) => i.getAttribute('src') === '/b.jpg' && i.getAttribute('alt') === 'Смартфон WeakPhone X')).toBe(true)
+  })
+})
+
+describe('отзывы', () => {
+  it('покупатель, получивший товар, отправляет оценку и текст', async () => {
+    open()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Оценка 4' }))
+    await userEvent.type(screen.getByLabelText('Текст отзыва'), 'Хороший телефон')
+    await userEvent.click(screen.getByRole('button', { name: 'Оставить отзыв' }))
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/store/products/phone-x/reviews') && c.init?.method === 'POST')).toBe(true))
+    const post = calls.find((c) => c.init?.method === 'POST' && c.url.includes('/reviews'))!
+    expect(JSON.parse(String(post.init!.body))).toEqual({ rating: 4, text: 'Хороший телефон' })
+  })
+
+  it('без оценки отзыв не отправляется', async () => {
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Оставить отзыв' }))
+    expect(await screen.findByText('Поставьте оценку от 1 до 5')).toBeInTheDocument()
+    expect(calls.some((c) => c.init?.method === 'POST' && c.url.includes('/reviews'))).toBe(false)
   })
 })
