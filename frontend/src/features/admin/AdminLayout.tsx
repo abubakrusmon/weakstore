@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import { LangMenu } from '@/app/LangMenu'
@@ -46,11 +46,17 @@ export function AdminLayout() {
   const navRef = useRef<HTMLElement>(null)
   const [pill, setPill] = useState<{ y: number; h: number } | null>(null)
   // Положение активного пункта меняется с адресом, правами и языком, поэтому сверяем после каждой отрисовки.
-  useLayoutEffect(() => {
+  const measurePill = useCallback(() => {
     const el = navRef.current?.querySelector<HTMLElement>('.adm-link.active')
     const next = el && el.offsetHeight ? { y: el.offsetTop, h: el.offsetHeight } : null
     setPill((p) => (p?.y === next?.y && p?.h === next?.h ? p : next))
-  }, [pathname, user, can, t])
+  }, [])
+  useLayoutEffect(measurePill, [measurePill, pathname, user, can, t])
+  // Шрифт меню догружается позже и меняет высоту пунктов, тогда меряем заново.
+  useEffect(() => {
+    document.fonts?.addEventListener('loadingdone', measurePill)
+    return () => document.fonts?.removeEventListener('loadingdone', measurePill)
+  }, [measurePill])
   // Список разделов длиннее экрана: активный пункт должен быть виден.
   useEffect(() => {
     const nav = navRef.current
