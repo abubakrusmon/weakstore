@@ -23,3 +23,14 @@
 .otp-box.filled { border-color: var(--ink); }
 .otp:focus-within .otp-box.cur { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
 @media (max-width: 420px) { .otp-boxes { gap: 6px; } .otp-box { height: 52px; font-size: 24px; } }
+
+/* показать/скрыть пароль */
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap input { width: 100%; padding-right: 52px; }
+.pw-eye { position: absolute; right: 4px; top: 0; bottom: 0; width: 44px; display: grid; place-items: center; color: var(--text-3); border-radius: 12px; transition: color .15s; }
+.pw-eye:hover, .pw-eye[aria-pressed='true'] { color: var(--accent-soft, var(--accent)); }
+.pw-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.maintenance { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 80px 16px; }
+.maintenance h1 { margin: 0; }
+.push-box { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
