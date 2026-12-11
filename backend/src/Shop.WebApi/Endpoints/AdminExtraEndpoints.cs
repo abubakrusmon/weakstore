@@ -94,7 +94,7 @@ public static class AdminExtraEndpoints
             .RequirePermission(Permissions.Customers.Block);
 
         // ---- Модерация отзывов ----
-        g.MapGet("/reviews", (ReviewStatus? status, int? page, int? pageSize, IHandler<AdminListReviewsQuery, PagedResult<AdminReviewDto>> h, CancellationToken ct) =>
+        g.MapGet("/reviews", (string? status, int? page, int? pageSize, IHandler<AdminListReviewsQuery, PagedResult<AdminReviewDto>> h, CancellationToken ct) =>
                 h.Run(new AdminListReviewsQuery(status, page ?? 1, pageSize ?? 30), ct))
             .RequirePermission(Permissions.Content.ModerateReviews);
         g.MapPost("/reviews/{id:guid}/moderate", (Guid id, ModerateBody b, IHandler<ModerateReviewCommand, Unit> h, CancellationToken ct) =>

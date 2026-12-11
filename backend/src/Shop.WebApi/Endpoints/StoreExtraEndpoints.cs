@@ -54,6 +54,10 @@ public static partial class StoreExtraEndpoints
         customer.MapPut("/notification-settings", (SettingsBody b, IHandler<SetNotificationSettingsCommand, NotificationSettingsDto> h, CancellationToken ct) =>
             h.Run(new SetNotificationSettingsCommand(b.MarketingConsent), ct));
 
+        // Открытый ключ не секрет: фронту он нужен, чтобы подписаться. null — Web Push не настроен.
+        app.MapGet("/api/push/public-key", (IWebPushKeys keys) => Results.Ok(new { publicKey = keys.PublicKey }))
+            .AllowAnonymous().WithTags("Me");
+
         // ---- Web Push: подписка своего браузера (любой вошедший пользователь) ----
         var push = app.MapGroup("/api/me/push-subscriptions").WithTags("Me").RequireAuthorization(Policies.Authenticated);
         push.MapGet("/key", (IWebPushKeys keys) => Results.Ok(new { publicKey = keys.PublicKey }));

@@ -41,6 +41,27 @@ public class ScenarioTests(PostgresApi api)
     }
 
     [PostgresFact]
+    public async Task Ready_turns_unhealthy_when_a_migration_is_missing()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await Factory.Anonymous().GetAsync("/health/ready")).StatusCode);
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var last = (await db.Database.GetAppliedMigrationsAsync()).Last();
+        var version = Microsoft.EntityFrameworkCore.Infrastructure.ProductInfo.GetVersion();
+        // Только запись об истории во временной тестовой базе; таблицы не меняются.
+        await db.Database.ExecuteSqlAsync($"DELETE FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = {last}");
+        try
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Factory.Anonymous().GetAsync("/health/ready")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Factory.Anonymous().GetAsync("/health/live")).StatusCode);
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlAsync($"INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") VALUES ({last}, {version})");
+        }
+    }
+
+    [PostgresFact]
     public async Task Checkout_payment_assignment_delivery_and_refund()
     {
         var order = await Scenario.OrderAsync(Factory, payment: "Online");
@@ -79,6 +100,7 @@ public class ScenarioTests(PostgresApi api)
         await Scenario.AssignAsync(Factory, order.Id, courierId);
         await HttpAssert.Ok(Scenario.StatusAsync(courier, order.Id, "picked_up"));
         await HttpAssert.Ok(Scenario.StatusAsync(courier, order.Id, "on_the_way"));
+        await Scenario.PhotoAsync(courier, order.Id);
         await HttpAssert.Ok(Scenario.StatusAsync(courier, order.Id, "failed", reason: "Клиент не отвечает"));
         await HttpAssert.Ok((await AdminAsync()).PostAsJsonAsync($"/api/admin/orders/{order.Id}/status", new { status = "Returned" }));
         Assert.Equal(before, await Free());

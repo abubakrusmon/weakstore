@@ -149,9 +149,8 @@ public sealed class OrderStatusService(IAppDbContext db, PaymentService payments
                 return await payments.CaptureOnDeliveryAsync(order, order.Total, ct);
 
             case OrderStatus.PartiallyDelivered:
-                // Та же сумма, что курьер фиксирует в смене: вручённые позиции плюс доставка (но не больше заказа).
-                var partial = order.Items.Sum(i => i.UnitPrice * i.DeliveredQuantity) + order.DeliveryPrice;
-                return await payments.CaptureOnDeliveryAsync(order, Math.Min(order.Total, partial), ct);
+                // Та же сумма, что курьер фиксирует в смене.
+                return await payments.CaptureOnDeliveryAsync(order, order.AmountFor(i => i.DeliveredQuantity), ct);
 
             case OrderStatus.Cancelled:
                 return await payments.ReleaseOnCancelAsync(order, changedBy, await RoleOfAsync(changedBy, ct), ct);

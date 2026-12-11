@@ -131,6 +131,33 @@ public sealed class BlockCourierHandler(IAppDbContext db, IPermissionService per
     }
 }
 
+/// <summary>Новый временный пароль курьера. Старый узнать нельзя: хранится только хеш.</summary>
+public sealed record ResetCourierPasswordCommand(Guid Id);
+public sealed record CourierPasswordDto(string TemporaryPassword);
+
+public sealed class ResetCourierPasswordHandler(IAppDbContext db, IPasswordHasher hasher, IPermissionService permissions, IAuditLogger audit,
+    ICurrentUser current) : IHandler<ResetCourierPasswordCommand, CourierPasswordDto>
+{
+    public async Task<Result<CourierPasswordDto>> Handle(ResetCourierPasswordCommand c, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == c.Id && u.Type == UserType.Courier && u.DeletedAt == null, ct);
+        if (user is null) return Errors.NotFound("Курьер не найден.");
+        var profile = await db.Couriers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.Id, ct);
+        var adminZones = (await AdminScope.GetAsync(permissions, current, ct)).Zones;
+        if (!CourierScope.CanManage(adminZones, profile ?? new Courier())) return CourierScope.OutOfZone;
+
+        var password = SuperAdmin.AdminPasswords.Generate();
+        user.SetPassword(hasher.Hash(password), mustChange: true);
+        // Со старым паролем могли войти на чужом телефоне: завершаем все сессии.
+        var tokens = await db.RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAt == null).ToListAsync(ct);
+        foreach (var t in tokens) t.Revoke();
+        permissions.Invalidate(user.Id);
+        audit.Log("couriers.reset_password", "User", user.Id.ToString());
+        await db.SaveChangesAsync(ct);
+        return new CourierPasswordDto(password);
+    }
+}
+
 // ---------- Диспетчерская ----------
 
 public sealed record DispatchOrderDto(Guid Id, long Number, OrderStatus Status, string? AddressText, double? Lat, double? Lng,
@@ -157,8 +184,8 @@ public sealed class LiveCouriersHandler(IAppDbContext db, IPermissionService per
         couriers = couriers.Where(x => CourierScope.CanSee(zones, x.c)).ToList();
 
         var query = db.Orders.AsNoTracking().Where(o => o.DeliveryType == DeliveryType.Courier
-            && (o.Status == OrderStatus.ReadyForDelivery || CourierRules.InProgress.Contains(o.Status)));
-        if (zones.Count > 0) query = query.Where(o => o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value));
+            && (o.Status == OrderStatus.ReadyForDelivery || CourierRules.InProgress.Contains(o.Status)))
+            .VisibleTo(db, await AdminScope.GetAsync(permissions, current, ct));
         var orders = await query.OrderBy(o => o.DueAt ?? o.CreatedAt).Take(500).ToListAsync(ct);
 
         DispatchOrderDto Map(Order o) => new(o.Id, o.Number, o.Status, mask ? PersonalData.MaskAddress(o.AddressText) : o.AddressText,

@@ -9,6 +9,56 @@ namespace Shop.Application.Features.Couriers;
 
 // ================= Фото вручения =================
 
+/// <summary>Когда без фото нельзя завершить заказ. Режим — настройка delivery.photo_required_mode.</summary>
+public static class DeliveryPhotoRules
+{
+    public const string Never = "never";
+    public const string FailedOnly = "failed_only";
+    public const string Always = "always";
+
+    public static bool Required(string mode, OrderStatus outcome, bool leftWithoutHandover) => mode switch
+    {
+        Never => false,
+        Always => true,
+        _ => outcome == OrderStatus.NotDelivered || leftWithoutHandover
+    };
+
+    /// <summary>Подсказка фронту: для каких действий нужно фото.</summary>
+    public static IReadOnlyList<string> RequiredFor(string mode) => mode switch
+    {
+        Never => [],
+        Always => ["delivered", "partial", "failed"],
+        _ => ["failed", "left_without_handover"]
+    };
+
+    internal static async Task<string> ModeAsync(IAppDbContext db, CancellationToken ct) =>
+        await db.Settings.AsNoTracking().Where(s => s.Key == SettingKeys.PhotoRequiredMode).Select(s => s.Value).FirstOrDefaultAsync(ct)
+        ?? FailedOnly;
+
+    /// <summary>Когда заказ в последний раз назначили курьеру (по истории статусов).</summary>
+    internal static async Task<Dictionary<Guid, DateTime>> AssignedAtAsync(IAppDbContext db, IReadOnlyCollection<Guid> orderIds, CancellationToken ct) =>
+        (await db.Orders.AsNoTracking().Where(o => orderIds.Contains(o.Id))
+            .SelectMany(o => o.History).Where(h => h.Status == OrderStatus.AssignedToCourier)
+            .Select(h => new { h.OrderId, h.CreatedAt }).ToListAsync(ct))
+        .GroupBy(h => h.OrderId).ToDictionary(g => g.Key, g => g.Max(h => h.CreatedAt));
+
+    /// <summary>
+    /// Сколько фото относится к текущей попытке по каждому заказу: снятые его нынешним курьером после последнего назначения.
+    /// </summary>
+    internal static async Task<Dictionary<Guid, int>> CurrentAttemptCountsAsync(IAppDbContext db, IReadOnlyCollection<Order> orders, CancellationToken ct)
+    {
+        var ids = orders.Select(o => o.Id).ToList();
+        var assigned = await AssignedAtAsync(db, ids, ct);
+        var photos = await db.DeliveryPhotos.AsNoTracking().Where(p => ids.Contains(p.OrderId))
+            .Select(p => new { p.OrderId, p.CourierId, p.CreatedAt }).ToListAsync(ct);
+        return orders.ToDictionary(o => o.Id, o => photos.Count(p => p.OrderId == o.Id && p.CourierId == o.CourierId
+            && p.CreatedAt >= assigned.GetValueOrDefault(o.Id)));
+    }
+
+    internal static async Task<int> CurrentAttemptCountAsync(IAppDbContext db, Order order, CancellationToken ct) =>
+        (await CurrentAttemptCountsAsync(db, [order], ct))[order.Id];
+}
+
 /// <param name="Url">Ссылка для скачивания (только для сотрудников, нужен токен).</param>
 public sealed record DeliveryPhotoDto(Guid Id, Guid OrderId, Guid CourierId, string ContentType, int Size, DateTime CreatedAt, string? Url)
 {
@@ -44,7 +94,7 @@ public sealed class UploadDeliveryPhotoHandler(IAppDbContext db, ICurrentUser cu
 
         if (c.Content.Length > MaxBytes) return Errors.Validation("Файл слишком большой (максимум 5 МБ).", "image_too_large");
         if (ImageFormat.Detect(c.Content) is not { } format) return Errors.Validation("Нужна картинка в формате JPEG, PNG или WebP.", "image_bad_format");
-        if (await db.DeliveryPhotos.CountAsync(p => p.OrderId == order.Id, ct) >= MaxPerOrder)
+        if (await DeliveryPhotoRules.CurrentAttemptCountAsync(db, order, ct) >= MaxPerOrder)
             return Errors.Conflict($"К заказу уже приложено {MaxPerOrder} фото.", "too_many_images");
 
         var key = await files.SaveDeliveryPhotoAsync(c.Content, format.Extension, ct);
@@ -62,7 +112,7 @@ public sealed class ListDeliveryPhotosHandler(IAppDbContext db, IPermissionServi
 {
     public async Task<Result<IReadOnlyList<DeliveryPhotoDto>>> Handle(ListDeliveryPhotosQuery q, CancellationToken ct)
     {
-        var (order, error) = await OrderAccess.LoadAsync(db, permissions, current, q.OrderId, ct);
+        var (order, error) = await OrderAccess.LoadAsync(db, permissions, current, q.OrderId, ct, read: true);
         if (order is null) return error!;
         var photos = await db.DeliveryPhotos.AsNoTracking().Where(p => p.OrderId == order.Id).OrderBy(p => p.CreatedAt).ToListAsync(ct);
         return Result<IReadOnlyList<DeliveryPhotoDto>>.Success(photos.Select(p => DeliveryPhotoDto.From(p, true)).ToList());
@@ -77,7 +127,7 @@ public sealed class GetDeliveryPhotoHandler(IAppDbContext db, IPermissionService
 {
     public async Task<Result<DeliveryPhotoFile>> Handle(GetDeliveryPhotoQuery q, CancellationToken ct)
     {
-        var (order, error) = await OrderAccess.LoadAsync(db, permissions, current, q.OrderId, ct);
+        var (order, error) = await OrderAccess.LoadAsync(db, permissions, current, q.OrderId, ct, read: true);
         if (order is null) return error!;
         // На снимке могут быть лицо, дверь квартиры и подпись — это персональные данные.
         var snapshot = current.UserId is { } id ? await permissions.GetAsync(id, ct) : null;

@@ -118,6 +118,13 @@ public class Order : Entity
         return item;
     }
 
+    /// <summary>
+    /// Сколько стоит вручённое: цены позиций (уже с их скидками) плюс доставка, но не больше суммы заказа.
+    /// Если вручено всё — сумма заказа. Одна формула для расчёта заранее, списания и кассы курьера.
+    /// </summary>
+    public decimal AmountFor(Func<OrderItem, int> delivered) =>
+        Items.All(i => delivered(i) == i.Quantity) ? Total : Math.Min(Total, Items.Sum(i => i.UnitPrice * delivered(i)) + DeliveryPrice);
+
     private static readonly Dictionary<OrderStatus, OrderStatus[]> Transitions = new()
     {
         [OrderStatus.Created] = [OrderStatus.AwaitingPayment, OrderStatus.Confirmed, OrderStatus.Cancelled],

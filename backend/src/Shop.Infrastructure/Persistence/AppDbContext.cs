@@ -47,6 +47,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IRealtimePubli
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<SerialUnit> SerialUnits => Set<SerialUnit>();
     public DbSet<StockSubscription> StockSubscriptions => Set<StockSubscription>();
+    public DbSet<ProductView> ProductViews => Set<ProductView>();
 
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
@@ -343,6 +344,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IRealtimePubli
             b.HasIndex(x => x.Number).IsUnique();
             b.HasIndex(x => new { x.VariantId, x.WarehouseId, x.Status });
             b.HasIndex(x => x.OrderId);
+        });
+
+        m.Entity<ProductView>(b =>
+        {
+            b.ToTable("product_views");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.SessionKey).HasMaxLength(32).IsRequired();
+            b.HasIndex(x => new { x.ProductId, x.SessionKey, x.Day }).IsUnique();
+            b.HasIndex(x => x.Day);
+            b.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
 
         m.Entity<StockSubscription>(b =>

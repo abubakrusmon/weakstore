@@ -12,7 +12,8 @@ using static Shop.Application.Features.Reports.ReportBuilder;
 namespace Shop.Application.Features.Reports;
 
 // ================= Отчёты админа =================
-// Область админа действует и здесь: зоны — для заказов и курьеров, категории — для продаж.
+// Область админа действует и здесь: зоны, склады и категории — для заказов, зоны — для курьеров.
+// Отчёт по промокодам — про деньги заказа целиком, поэтому в нём только заказы, все позиции которых в области.
 
 public static class ReportTypes
 {
@@ -38,33 +39,29 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
         var (from, to) = StoreTime.Range(q.From, q.To, DefaultDays);
         if (to <= from || (to - from).TotalDays > MaxDays)
             return Errors.Validation($"Период — от одного дня до {MaxDays}.", "bad_range");
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
 
         ReportDto? report = q.Type switch
         {
-            ReportTypes.Sales => await SalesAsync(from, to, zones, await Scope.AllowedCategoriesAsync(permissions, current, ct), ct),
-            ReportTypes.Delivery => await DeliveryAsync(from, to, zones, ct),
-            ReportTypes.Couriers => await CouriersAsync(from, to, zones, ct),
-            ReportTypes.Promo => await PromoAsync(from, to, zones, ct),
+            ReportTypes.Sales => await SalesAsync(from, to, scope, await Scope.AllowedCategoriesAsync(permissions, current, ct), ct),
+            ReportTypes.Delivery => await DeliveryAsync(from, to, scope, ct),
+            ReportTypes.Couriers => await CouriersAsync(from, to, scope, ct),
+            ReportTypes.Promo => await PromoAsync(from, to, scope, ct),
             ReportTypes.AbandonedCarts => await AbandonedAsync(from, to, ct),
-            ReportTypes.Conversion => await ConversionAsync(from, to, ct),
+            ReportTypes.Conversion => await ConversionAsync(from, to, scope, await Scope.AllowedCategoriesAsync(permissions, current, ct), ct),
             _ => null
         };
         if (report is null) return Errors.NotFound("Такого отчёта нет.");
         return snapshot.Has(Permissions.Reports.Finance) ? report : WithoutMoney(report);
     }
 
-    private IQueryable<Order> ZoneOrders(IReadOnlyList<Guid> zones)
-    {
-        var query = db.Orders.AsNoTracking().AsQueryable();
-        return zones.Count == 0 ? query : query.Where(o => o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value));
-    }
+    private IQueryable<Order> ScopedOrders(AdminScope scope, bool whole = false) => db.Orders.AsNoTracking().VisibleTo(db, scope, whole);
 
     // ---------- Продажи: по вручённым заказам, по дате вручения ----------
 
-    private async Task<ReportDto> SalesAsync(DateTime from, DateTime to, IReadOnlyList<Guid> zones, IReadOnlyList<Guid>? categories, CancellationToken ct)
+    private async Task<ReportDto> SalesAsync(DateTime from, DateTime to, AdminScope scope, IReadOnlyList<Guid>? categories, CancellationToken ct)
     {
-        var orders = await ZoneOrders(zones).Include(o => o.Items)
+        var orders = await ScopedOrders(scope).Include(o => o.Items)
             .Where(o => (o.Status == OrderStatus.Delivered || o.Status == OrderStatus.PartiallyDelivered)
                         && o.DeliveredAt >= from && o.DeliveredAt < to).ToListAsync(ct);
 
@@ -76,7 +73,7 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
                               select new { v.Id, ProductId = p.Id, Product = p.Name, CategoryId = c.Id, Category = c.Name })
             .ToDictionaryAsync(x => x.Id, ct);
 
-        var lines = orders.SelectMany(o => o.Items.Where(i => i.DeliveredQuantity > 0 && variants.ContainsKey(i.VariantId))
+        var lines = orders.SelectMany(o => o.Items.Where(i => i.DeliveredQuantity > 0 && variants.ContainsKey(i.VariantId) && scope.AllowsWarehouse(i.WarehouseId))
                 .Select(i => new { OrderId = o.Id, Info = variants[i.VariantId], i.DeliveredQuantity, Sum = i.UnitPrice * i.DeliveredQuantity }))
             .Where(l => categories is null || categories.Contains(l.Info.CategoryId)).ToList();
         var orderCount = lines.Select(l => l.OrderId).Distinct().Count();
@@ -89,8 +86,8 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
             Amount("itemsRevenue", "Выручка по товарам (до скидок на заказ)", revenue),
             Amount("avgOrder", "Средняя сумма товаров в заказе", orderCount == 0 ? 0 : revenue / orderCount),
         };
-        // Скидки и доставка относятся к заказу целиком и не делятся по категориям.
-        if (categories is null)
+        // Скидки и доставка относятся к заказу целиком и не делятся по складам и категориям.
+        if (categories is null && scope.Warehouses.Count == 0)
         {
             summary.Add(Amount("discounts", "Скидки на заказы (промокоды и баллы)", orders.Sum(o => o.Discount)));
             summary.Add(Amount("deliveryFees", "Плата за доставку", orders.Sum(o => o.DeliveryPrice)));
@@ -113,11 +110,11 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
 
     private sealed record Attempt(DeliveryAttempt Data, Order Order);
 
-    private async Task<List<Attempt>> AttemptsAsync(DateTime from, DateTime to, IReadOnlyList<Guid> zones, CancellationToken ct)
+    private async Task<List<Attempt>> AttemptsAsync(DateTime from, DateTime to, AdminScope scope, CancellationToken ct)
     {
         var attempts = await db.DeliveryAttempts.AsNoTracking().Where(a => a.CreatedAt >= from && a.CreatedAt < to).ToListAsync(ct);
         var ids = attempts.Select(a => a.OrderId).Distinct().ToList();
-        var orders = await ZoneOrders(zones).Where(o => ids.Contains(o.Id)).ToDictionaryAsync(o => o.Id, ct);
+        var orders = await ScopedOrders(scope).Where(o => ids.Contains(o.Id)).ToDictionaryAsync(o => o.Id, ct);
         return attempts.Where(a => orders.ContainsKey(a.OrderId)).Select(a => new Attempt(a, orders[a.OrderId])).ToList();
     }
 
@@ -133,10 +130,10 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
         return list.Count == 0 ? null : list.Average();
     }
 
-    private async Task<ReportDto> DeliveryAsync(DateTime from, DateTime to, IReadOnlyList<Guid> zones, CancellationToken ct)
+    private async Task<ReportDto> DeliveryAsync(DateTime from, DateTime to, AdminScope scope, CancellationToken ct)
     {
         var grace = (double)await db.NumberAsync(SettingKeys.OnTimeGraceMinutes, ct);
-        var attempts = await AttemptsAsync(from, to, zones, ct);
+        var attempts = await AttemptsAsync(from, to, scope, ct);
         var done = attempts.Where(IsDone).ToList();
         var timed = attempts.Where(Timed).ToList();
         var zoneNames = await db.DeliveryZones.AsNoTracking().ToDictionaryAsync(z => z.Id, z => z.Name, ct);
@@ -173,11 +170,11 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
                 })));
     }
 
-    private async Task<ReportDto> CouriersAsync(DateTime from, DateTime to, IReadOnlyList<Guid> zones, CancellationToken ct)
+    private async Task<ReportDto> CouriersAsync(DateTime from, DateTime to, AdminScope scope, CancellationToken ct)
     {
         var grace = (double)await db.NumberAsync(SettingKeys.OnTimeGraceMinutes, ct);
-        var attempts = await AttemptsAsync(from, to, zones, ct);
-        var couriers = (await db.Couriers.AsNoTracking().ToListAsync(ct)).Where(c => CourierScope.CanManage(zones, c)).ToList();
+        var attempts = await AttemptsAsync(from, to, scope, ct);
+        var couriers = (await db.Couriers.AsNoTracking().ToListAsync(ct)).Where(c => CourierScope.CanManage(scope.Zones, c)).ToList();
         var ids = couriers.Select(c => c.Id).ToList();
         var names = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var shifts = await db.CourierShifts.AsNoTracking()
@@ -224,9 +221,9 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
 
     // ---------- Промокоды: по заказам, оформленным в периоде ----------
 
-    private async Task<ReportDto> PromoAsync(DateTime from, DateTime to, IReadOnlyList<Guid> zones, CancellationToken ct)
+    private async Task<ReportDto> PromoAsync(DateTime from, DateTime to, AdminScope scope, CancellationToken ct)
     {
-        var orders = await ZoneOrders(zones)
+        var orders = await ScopedOrders(scope, whole: true)
             .Where(o => o.PromoCodeId != null && o.CreatedAt >= from && o.CreatedAt < to && o.Status != OrderStatus.Cancelled).ToListAsync(ct);
         var orderIds = orders.Select(o => o.Id).ToList();
         var usages = await db.PromoUsages.AsNoTracking().Where(u => orderIds.Contains(u.OrderId)).ToDictionaryAsync(u => u.OrderId, u => u.Discount, ct);
@@ -304,9 +301,10 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
                         g.Sum(l => l.Quantity), g.Sum(l => l.Info.Price * l.Quantity) })));
     }
 
-    // ---------- Конверсия: покупатели, зарегистрировавшиеся в периоде. Посещения сайта не отслеживаются. ----------
+    // ---------- Конверсия: воронка зарегистрировавшихся в периоде и «просмотры товара → заказы». ----------
+    // Просмотры обезличены, поэтому с заказами их можно сравнить только суммарно, а не по людям.
 
-    private async Task<ReportDto> ConversionAsync(DateTime from, DateTime to, CancellationToken ct)
+    private async Task<ReportDto> ConversionAsync(DateTime from, DateTime to, AdminScope scope, IReadOnlyList<Guid>? categories, CancellationToken ct)
     {
         var users = (await db.Users.AsNoTracking()
             .Where(u => u.Type == UserType.Customer && u.CreatedAt >= from && u.CreatedAt < to)
@@ -329,17 +327,48 @@ public sealed class ReportHandler(IAppDbContext db, IPermissionService permissio
             ("delivered", "Получили заказ", delivered.Count),
         };
 
+        var firstDay = StoreTime.DateOf(from);
+        var lastDay = StoreTime.DateOf(to.AddTicks(-1));
+        var views = await db.ProductViews.AsNoTracking().Where(v => v.Day >= firstDay && v.Day <= lastDay)
+            .Select(v => new { v.ProductId, v.SessionKey, v.Views }).ToListAsync(ct);
+        var sold = await ScopedOrders(scope).Where(o => o.CreatedAt >= from && o.CreatedAt < to && o.Status != OrderStatus.Cancelled)
+            .SelectMany(o => o.Items).Select(i => new { i.OrderId, i.VariantId }).ToListAsync(ct);
+        var variantIds = sold.Select(i => i.VariantId).Distinct().ToList();
+        var variantProducts = await db.ProductVariants.AsNoTracking().Where(v => variantIds.Contains(v.Id))
+            .ToDictionaryAsync(v => v.Id, v => v.ProductId, ct);
+        var productOrders = sold.Where(i => variantProducts.ContainsKey(i.VariantId))
+            .GroupBy(i => variantProducts[i.VariantId]).ToDictionary(g => g.Key, g => g.Select(i => i.OrderId).Distinct().Count());
+
+        var productIds = views.Select(v => v.ProductId).Concat(productOrders.Keys).Distinct().ToList();
+        var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.Name, p.CategoryId }).ToListAsync(ct);
+        // Строка в базе — одна на товар, сессию и день: сессии считаются без повторов по дням.
+        var byProduct = views.GroupBy(v => v.ProductId)
+            .ToDictionary(g => g.Key, g => (Views: g.Sum(v => v.Views), Sessions: g.Select(v => v.SessionKey).Distinct().Count()));
+        var rows = products.Where(p => categories is null || categories.Contains(p.CategoryId))
+            .Select(p => (p.Id, p.Name, Seen: byProduct.GetValueOrDefault(p.Id), Orders: productOrders.GetValueOrDefault(p.Id)))
+            .OrderByDescending(p => p.Seen.Sessions).ThenByDescending(p => p.Orders).ThenBy(p => p.Name).ToList();
+        var allowed = rows.Select(r => r.Id).ToHashSet();
+        var sessions = views.Where(v => allowed.Contains(v.ProductId)).Select(v => v.SessionKey).Distinct().Count();
+
         return Report(ReportTypes.Conversion, from, to,
             [
                 Share("conversion", "Конверсия из регистрации в полученный заказ, %", delivered.Count, users.Count),
                 Count("ordersCreated", "Заказов оформлено за период (все покупатели)", period.Count),
                 Count("ordersCancelled", "Из них отменено", period.Count(o => o.Status == OrderStatus.Cancelled)),
+                Count("productViews", "Просмотров карточек товаров", rows.Sum(r => r.Seen.Views)),
+                Count("viewSessions", "Сессий с просмотром товара", sessions),
+                Share("ordersPerSession", "Заказов на 100 таких сессий", period.Count(o => o.Status != OrderStatus.Cancelled), sessions),
             ],
             Table("funnel", "Воронка",
                 [TextColumn("step", "Шаг"), TextColumn("title", "Название"), NumberColumn("count", "Покупателей"),
                  PercentColumn("fromFirst", "От регистрации, %"), PercentColumn("fromPrevious", "От предыдущего шага, %")],
                 steps.Select((s, i) => new object?[] { s.Key, s.Title, s.Count, Percent(s.Count, users.Count),
-                    i == 0 ? Percent(s.Count, users.Count) : Percent(s.Count, steps[i - 1].Count) })));
+                    i == 0 ? Percent(s.Count, users.Count) : Percent(s.Count, steps[i - 1].Count) })),
+            Table("products", "Просмотры и заказы по товарам",
+                [TextColumn("productId", "Id товара"), TextColumn("product", "Товар"), NumberColumn("views", "Просмотров"),
+                 NumberColumn("sessions", "Сессий"), NumberColumn("orders", "Заказов"), PercentColumn("rate", "Заказов на 100 сессий")],
+                rows.Take(200).Select(r => new object?[] { r.Id, r.Name, r.Seen.Views, r.Seen.Sessions, r.Orders, Percent(r.Orders, r.Seen.Sessions) })));
     }
 }
 

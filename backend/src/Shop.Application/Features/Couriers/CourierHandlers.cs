@@ -14,7 +14,10 @@ namespace Shop.Application.Features.Couriers;
 // ================= Панель курьера =================
 // Все действия идемпотентны: повтор после потери связи возвращает текущее состояние и ничего не меняет второй раз.
 
-public sealed record CourierOrderItemDto(Guid VariantId, string Sku, string Name, int Quantity, int DeliveredQuantity, IReadOnlyList<string> Serials);
+/// <param name="UnitPrice">Цена за штуку с учётом скидок на позицию.</param>
+/// <param name="LineTotal">UnitPrice × Quantity. Скидка на весь заказ и баллы — отдельно, в <c>Discount</c> заказа.</param>
+public sealed record CourierOrderItemDto(Guid VariantId, string Sku, string Name, int Quantity, int DeliveredQuantity, IReadOnlyList<string> Serials,
+    decimal UnitPrice, decimal LineTotal);
 
 public sealed record CourierOrderDto(
     Guid Id, long Number, OrderStatus Status, string ContactName, string ContactPhone, string? AddressText, string? Comment,
@@ -22,7 +25,8 @@ public sealed record CourierOrderDto(
     PaymentMethod? CollectedMethod, decimal? CollectedAmount,
     DateOnly? SlotDate, TimeOnly? SlotFrom, TimeOnly? SlotTo, DateTime? DueAt,
     DateTime? AcceptedAt, DateTime? PickedUpAt, DateTime? ArrivedAt, DateTime? DeliveredAt,
-    int? DistanceMeters, int CodeAttemptsLeft, int ItemsCount, IReadOnlyList<CourierOrderItemDto> Items, int PhotoCount);
+    int? DistanceMeters, int CodeAttemptsLeft, int ItemsCount, IReadOnlyList<CourierOrderItemDto> Items, int PhotoCount,
+    decimal Discount, decimal DeliveryPrice, bool PhotoRequired, IReadOnlyList<string> PhotoRequiredFor);
 
 internal static class CourierRules
 {
@@ -51,8 +55,8 @@ internal static class CourierRules
         var slots = await db.DeliverySlots.AsNoTracking().Where(s => slotIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         var serials = await db.SerialUnits.AsNoTracking().Where(u => u.OrderId != null && ids.Contains(u.OrderId.Value))
             .Select(u => new { u.OrderItemId, u.Number }).ToListAsync(ct);
-        var photos = (await db.DeliveryPhotos.AsNoTracking().Where(p => ids.Contains(p.OrderId))
-            .Select(p => p.OrderId).ToListAsync(ct)).CountBy(id => id).ToDictionary();
+        var photos = await DeliveryPhotoRules.CurrentAttemptCountsAsync(db, orders, ct);
+        var photoMode = await DeliveryPhotoRules.ModeAsync(db, ct);
 
         return orders.Select(o =>
         {
@@ -70,8 +74,9 @@ internal static class CourierRules
                 Math.Max(0, Order.MaxCodeAttempts - o.CodeAttempts),
                 o.Items.Sum(i => i.Quantity),
                 o.Items.Select(i => new CourierOrderItemDto(i.VariantId, i.Sku, i.NameSnapshot, i.Quantity, i.DeliveredQuantity,
-                    serials.Where(s => s.OrderItemId == i.Id).Select(s => s.Number).ToList())).ToList(),
-                photos.GetValueOrDefault(o.Id));
+                    serials.Where(s => s.OrderItemId == i.Id).Select(s => s.Number).ToList(), i.UnitPrice, i.LineTotal)).ToList(),
+                photos.GetValueOrDefault(o.Id), o.Discount, o.DeliveryPrice,
+                !finished && photoMode == DeliveryPhotoRules.Always && photos.GetValueOrDefault(o.Id) == 0, finished ? [] : DeliveryPhotoRules.RequiredFor(photoMode));
         }).ToList();
     }
 }
@@ -290,7 +295,7 @@ public sealed record PartialItem(Guid VariantId, int DeliveredQuantity);
 /// <param name="Serials">IMEI/серийные номера при получении на складе, если они закреплены за заказом.</param>
 public sealed record CourierStatusCommand(
     Guid OrderId, string? Status, string? Code, string? Reason, string? Comment, string? PhotoUrl,
-    IReadOnlyList<PartialItem>? DeliveredItems, IReadOnlyList<string>? Serials);
+    IReadOnlyList<PartialItem>? DeliveredItems, IReadOnlyList<string>? Serials, bool LeftWithoutHandover = false);
 
 public sealed class CourierStatusHandler(IAppDbContext db, ICurrentUser current, OrderStatusService statuses)
     : IHandler<CourierStatusCommand, CourierOrderDto>
@@ -339,6 +344,17 @@ public sealed class CourierStatusHandler(IAppDbContext db, ICurrentUser current,
         if (order.Status != required)
             return Errors.Conflict($"Действие недоступно: заказ в статусе «{order.Status}».", "bad_status_transition");
 
+        var leftAtDoor = c.LeftWithoutHandover && action is CourierAction.Delivered or CourierAction.Partial;
+        if (action is CourierAction.Delivered or CourierAction.Partial or CourierAction.Failed)
+        {
+            // До проверки кода: без фото действие всё равно не пройдёт.
+            var outcome = action == CourierAction.Failed ? OrderStatus.NotDelivered
+                : action == CourierAction.Partial ? OrderStatus.PartiallyDelivered : OrderStatus.Delivered;
+            if (DeliveryPhotoRules.Required(await DeliveryPhotoRules.ModeAsync(db, ct), outcome, leftAtDoor)
+                && await DeliveryPhotoRules.CurrentAttemptCountAsync(db, order, ct) == 0)
+                return Errors.Conflict("Сначала сделайте фото вручения.", "delivery_photo_required");
+        }
+
         switch (action)
         {
             case CourierAction.Arrived:
@@ -371,23 +387,15 @@ public sealed class CourierStatusHandler(IAppDbContext db, ICurrentUser current,
 
         if (action == CourierAction.Partial)
         {
-            if (c.DeliveredItems is null || c.DeliveredItems.Count == 0) return Errors.Validation("Укажите, какие позиции вручены.");
-            foreach (var group in order.Items.GroupBy(i => i.VariantId))
-            {
-                var given = c.DeliveredItems.Where(d => d.VariantId == group.Key).Sum(d => d.DeliveredQuantity);
-                if (given < 0 || given > group.Sum(i => i.Quantity)) return Errors.Validation("Количество вручённого указано неверно.");
-                // Один вариант может лежать в заказе несколькими строками (с разных складов).
-                foreach (var item in group)
-                {
-                    item.DeliveredQuantity = Math.Min(given, item.Quantity);
-                    given -= item.DeliveredQuantity;
-                }
-            }
+            var given = PartialItems.Distribute(order, c.DeliveredItems);
+            if (!given.IsSuccess) return given.Error!;
+            foreach (var item in order.Items) item.DeliveredQuantity = given.Value![item.Id];
             if (order.Items.All(i => i.DeliveredQuantity == i.Quantity)) next = OrderStatus.Delivered;
-            else if (order.Items.All(i => i.DeliveredQuantity == 0)) return Errors.Validation("Ничего не вручено — используйте «Не доставлен».");
         }
 
-        var moved = await statuses.ApplyAsync(order, next, courier.Id, c.Comment ?? c.Reason, false, ct);
+        var comment = c.Comment ?? c.Reason;
+        if (leftAtDoor) comment = string.IsNullOrWhiteSpace(comment) ? "Оставлен без передачи в руки" : $"Оставлен без передачи в руки. {comment}";
+        var moved = await statuses.ApplyAsync(order, next, courier.Id, comment, false, ct);
         if (!moved.IsSuccess) return moved.Error!;
 
         var shift = await CourierRules.OpenShiftAsync(db, courier.Id, ct);
@@ -395,9 +403,7 @@ public sealed class CourierStatusHandler(IAppDbContext db, ICurrentUser current,
         {
             if (order.PaymentMethod != PaymentMethod.Online)
             {
-                var amount = next == OrderStatus.Delivered
-                    ? order.Total
-                    : Math.Min(order.Total, order.Items.Sum(i => i.UnitPrice * i.DeliveredQuantity) + order.DeliveryPrice);
+                var amount = next == OrderStatus.Delivered ? order.Total : order.AmountFor(i => i.DeliveredQuantity);
                 Collection.Replace(order, shift, order.CollectedMethod ?? order.PaymentMethod, amount);
             }
             var rate = await db.NumberAsync(SettingKeys.CourierRatePerOrder, ct);
@@ -437,6 +443,57 @@ public sealed class CourierStatusHandler(IAppDbContext db, ICurrentUser current,
         order.RegisterWrongCode();
         await db.SaveChangesAsync(ct);
         return Errors.Validation("Неверный код получения.", "bad_delivery_code");
+    }
+}
+
+/// <summary>Разбор списка вручённого при частичной доставке.</summary>
+internal static class PartialItems
+{
+    /// <summary>Количество по каждой строке заказа. Один вариант может лежать несколькими строками (с разных складов).</summary>
+    public static Result<Dictionary<Guid, int>> Distribute(Order order, IReadOnlyList<PartialItem>? delivered)
+    {
+        const string code = "bad_delivered_items";
+        if (delivered is null || delivered.Count == 0) return Errors.Validation("Укажите, какие позиции вручены.", code);
+        var result = new Dictionary<Guid, int>();
+        foreach (var group in order.Items.GroupBy(i => i.VariantId))
+        {
+            var given = delivered.Where(d => d.VariantId == group.Key).Sum(d => (long)d.DeliveredQuantity);
+            if (given < 0 || given > group.Sum(i => i.Quantity)) return Errors.Validation("Количество вручённого указано неверно.", code);
+            foreach (var item in group)
+            {
+                result[item.Id] = (int)Math.Min(given, item.Quantity);
+                given -= result[item.Id];
+            }
+        }
+        return result.Values.All(q => q == 0) ? Errors.Validation("Ничего не вручено — используйте «Не доставлен».", code) : result;
+    }
+}
+
+// ---------- Расчёт частичной доставки заранее ----------
+
+public sealed record PartialPreviewCommand(Guid OrderId, IReadOnlyList<PartialItem>? DeliveredItems);
+
+/// <param name="Total">Сколько клиент платит за вручённое (с доставкой).</param>
+/// <param name="RefundAmount">Сколько уже удержанных или принятых денег вернётся клиенту.</param>
+/// <param name="AmountToCollect">Сколько ещё получить на месте.</param>
+public sealed record PartialPreviewDto(decimal Total, decimal RefundAmount, decimal AmountToCollect);
+
+public sealed class PartialPreviewHandler(IAppDbContext db, ICurrentUser current) : IHandler<PartialPreviewCommand, PartialPreviewDto>
+{
+    public async Task<Result<PartialPreviewDto>> Handle(PartialPreviewCommand c, CancellationToken ct)
+    {
+        var courier = await CourierRules.MeAsync(db, current, ct);
+        if (courier is null) return Errors.Forbidden("Вы не курьер.");
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == c.OrderId && o.CourierId == courier.Id, ct);
+        if (order is null) return Errors.NotFound("Заказ не найден.");
+        if (!CourierRules.InProgress.Contains(order.Status)) return Errors.Conflict("Заказ уже не в работе.", "bad_status_transition");
+
+        var given = PartialItems.Distribute(order, c.DeliveredItems);
+        if (!given.IsSuccess) return given.Error!;
+        var total = order.AmountFor(i => given.Value![i.Id]);
+        var alreadyPaid = order.PaymentMethod == PaymentMethod.Online ? order.Total - order.RefundedAmount : order.CollectedAmount ?? 0;
+        var toCollect = order.PaymentMethod == PaymentMethod.Online || order.CollectedAt != null || order.PaymentStatus == PaymentStatus.Paid ? 0 : total;
+        return new PartialPreviewDto(total, Math.Max(0, alreadyPaid - total), toCollect);
     }
 }
 

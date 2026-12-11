@@ -32,11 +32,16 @@ public static class PaymentEndpoints
                 if (await ReadBodyAsync(request, ct) is not { } raw) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
 
                 if (!IsTrusted(request, raw, secret)) return Results.Unauthorized();
+                // С настоящим провайдером (http) секрета в заголовке мало: нужна подпись тела.
+                var signedOnly = string.Equals(config["Payments:Provider"], "http", StringComparison.OrdinalIgnoreCase);
+                if (signedOnly && !request.Headers.ContainsKey("X-Signature")) return Results.Unauthorized();
 
                 WebhookBody? body;
                 try { body = JsonSerializer.Deserialize<WebhookBody>(raw, Json); }
                 catch (JsonException) { return Http.ToProblem(Errors.Validation("Некорректное тело вебхука.", "bad_webhook")); }
                 if (body is null) return Http.ToProblem(Errors.Validation("Некорректное тело вебхука.", "bad_webhook"));
+                if (signedOnly && body.Amount is null && body.Event != PaymentEvent.Failed)
+                    return Http.ToProblem(Errors.Validation("В вебхуке нет суммы.", "bad_webhook"));
 
                 return await h.Run(new ConfirmPaymentCommand(body.OrderId, body.ProviderPaymentId, body.Event ?? PaymentEvent.Authorized, body.Amount), ct);
             })

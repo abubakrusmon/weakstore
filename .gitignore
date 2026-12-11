@@ -3,6 +3,7 @@ appsettings.Local.json
 **/appsettings.Local.json
 .env
 .env.*
+!.env.example
 *.pem
 *.pfx
 
@@ -27,3 +28,11 @@ dist/
 # Логи проверок, выводы тестов и сборки
 *-output.txt
 test-run*.txt
+
+# Дампы базы и архивы файлов из scripts/backup
+*.dump
+*.dump.part
+*.bak
+*.sql.gz
+weakstore-*-files.zip
+weakstore-*-files.tgz

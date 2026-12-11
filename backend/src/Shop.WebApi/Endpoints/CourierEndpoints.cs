@@ -14,7 +14,8 @@ public static class CourierEndpoints
     public sealed record BreakBody(bool OnBreak);
     public sealed record LocationBody(double Lat, double Lng, double? Accuracy);
     public sealed record StatusBody(string? Status, string? Code, string? Reason, string? Comment, string? PhotoUrl,
-        IReadOnlyList<PartialItem>? DeliveredItems, IReadOnlyList<string>? Serials);
+        IReadOnlyList<PartialItem>? DeliveredItems, IReadOnlyList<string>? Serials, bool? LeftWithoutHandover = null);
+    public sealed record PartialPreviewBody(IReadOnlyList<PartialItem>? DeliveredItems);
     public sealed record PaymentBody(string? Method);
     public sealed record ReadBody(IReadOnlyList<Guid>? Ids);
 
@@ -34,7 +35,9 @@ public static class CourierEndpoints
         g.MapGet("/orders/{id:guid}", (Guid id, IHandler<GetCourierOrderQuery, CourierOrderDto> h, CancellationToken ct) => h.Run(new GetCourierOrderQuery(id), ct));
         g.MapPost("/orders/{id:guid}/accept", (Guid id, IHandler<AcceptOrderCommand, CourierOrderDto> h, CancellationToken ct) => h.Run(new AcceptOrderCommand(id), ct));
         g.MapPost("/orders/{id:guid}/status", (Guid id, StatusBody b, IHandler<CourierStatusCommand, CourierOrderDto> h, CancellationToken ct) =>
-            h.Run(new CourierStatusCommand(id, b.Status, b.Code, b.Reason, b.Comment, b.PhotoUrl, b.DeliveredItems, b.Serials), ct));
+            h.Run(new CourierStatusCommand(id, b.Status, b.Code, b.Reason, b.Comment, b.PhotoUrl, b.DeliveredItems, b.Serials, b.LeftWithoutHandover ?? false), ct));
+        g.MapPost("/orders/{id:guid}/partial-preview", (Guid id, PartialPreviewBody b, IHandler<PartialPreviewCommand, PartialPreviewDto> h, CancellationToken ct) =>
+            h.Run(new PartialPreviewCommand(id, b.DeliveredItems), ct));
         g.MapPost("/orders/{id:guid}/payment", (Guid id, PaymentBody b, IHandler<CourierPaymentCommand, CourierOrderDto> h, CancellationToken ct) =>
             h.Run(new CourierPaymentCommand(id, b.Method), ct));
 

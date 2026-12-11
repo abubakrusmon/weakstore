@@ -58,6 +58,8 @@ public sealed class UpdateSettingsHandler(IAppDbContext db, ICurrentUser current
                     return Errors.Validation($"{def.Title}: число от {def.Min} до {def.Max}.", "bad_setting_value");
                 value = n.ToString(CultureInfo.InvariantCulture);
             }
+            else if (def.Allowed is not null && !def.Allowed.Contains(value))
+                return Errors.Validation($"{def.Title}. Допустимые значения: {string.Join(", ", def.Allowed)}.", "bad_setting_value");
             else if (value.Length > 200) return Errors.Validation($"{def.Title}: не больше 200 символов.", "bad_setting_value");
             cleaned[key] = value;
         }

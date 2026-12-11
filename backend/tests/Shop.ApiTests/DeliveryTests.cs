@@ -76,6 +76,12 @@ internal static class Scenario
     public static Task<HttpResponseMessage> StatusAsync(HttpClient courier, Guid orderId, string status, string? code = null, string? reason = null) =>
         courier.PostAsJsonAsync($"/api/courier/orders/{orderId}/status", new { status, code, reason });
 
+    /// <summary>Фото вручения: без него недоставку по умолчанию не отметить.</summary>
+    public static async Task PhotoAsync(HttpClient courier, Guid orderId)
+    {
+        await HttpAssert.Ok(courier.PostAsync($"/api/courier/orders/{orderId}/photo", Files.Multipart(Files.Png, "p.png")));
+    }
+
     /// <summary>Доводит заказ до вручения.</summary>
     public static async Task DeliverAsync(ApiFactory factory, ReadyOrder order)
     {
@@ -213,6 +219,8 @@ public class CourierApiTests(ApiFactory factory)
         await HttpAssert.Fails(Scenario.StatusAsync(courier, order.Id, "delivered", code), HttpStatusCode.Conflict, "code_locked");
 
         await HttpAssert.Fails(Scenario.StatusAsync(courier, order.Id, "failed"), HttpStatusCode.BadRequest, "reason_required");
+        await HttpAssert.Fails(Scenario.StatusAsync(courier, order.Id, "failed", reason: "Клиент не отвечает"), HttpStatusCode.Conflict, "delivery_photo_required");
+        await Scenario.PhotoAsync(courier, order.Id);
         var failed = await HttpAssert.Ok(Scenario.StatusAsync(courier, order.Id, "failed", reason: "Клиент не отвечает"));
         Assert.Equal("NotDelivered", failed.GetProperty("status").GetString());
         await HttpAssert.Ok(Scenario.StatusAsync(courier, order.Id, "failed", reason: "Клиент не отвечает"));

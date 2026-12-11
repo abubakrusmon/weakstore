@@ -14,7 +14,7 @@ public sealed record TrackingDto(Guid OrderId, OrderStatus Status, bool IsTracki
 
 public sealed record GetTrackingQuery(Guid OrderId);
 
-public sealed class GetTrackingHandler(IAppDbContext db, ICurrentUser current) : IHandler<GetTrackingQuery, TrackingDto>
+public sealed class GetTrackingHandler(IAppDbContext db, ICurrentUser current, IRouteProvider routes) : IHandler<GetTrackingQuery, TrackingDto>
 {
     public async Task<Result<TrackingDto>> Handle(GetTrackingQuery q, CancellationToken ct)
     {
@@ -43,7 +43,7 @@ public sealed class GetTrackingHandler(IAppDbContext db, ICurrentUser current) :
 
         var active = await db.Orders.AsNoTracking()
             .Where(o => o.CourierId == courierId && CourierRules.InProgress.Contains(o.Status)).ToListAsync(ct);
-        var stops = RoutePlanner.Plan(courier, active, now).Stops;
+        var stops = (await RoutePlanner.PlanAsync(routes, courier, active, now, ct)).Stops;
         var index = stops.FindIndex(s => s.Order.Id == order.Id);
         if (index < 0) return tracking;
         return tracking with { EtaAt = stops[index].EtaAt, EtaMinutes = Minutes(stops[index].EtaAt), EtaSource = "route", StopsBefore = index };

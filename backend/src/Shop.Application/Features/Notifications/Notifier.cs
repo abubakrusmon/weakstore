@@ -49,6 +49,8 @@ internal sealed class Notifier(IAppDbContext db)
 
             case OrderStatus.OnTheWay:
                 Sms(o, "courier_on_the_way", Link(o), ("code", o.DeliveryCode));
+                // Код получения дублируется на e-mail клиента (пока SMS-провайдер не подключён это основной путь).
+                Email(o, "courier_on_the_way", Link(o), ("code", o.DeliveryCode));
                 Templated(o.UserId, o.Id, "courier_on_the_way", Link(o), ("code", o.DeliveryCode));
                 break;
 

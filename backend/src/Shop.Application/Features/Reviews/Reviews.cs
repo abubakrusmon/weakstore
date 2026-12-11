@@ -226,7 +226,8 @@ public sealed class RateDeliveryHandler(IAppDbContext db, ICurrentUser current) 
 public sealed record AdminReviewDto(Guid Id, Guid ProductId, string ProductName, Guid UserId, string UserName, int Rating, string? Text,
     ReviewStatus Status, string? RejectReason, DateTime CreatedAt, IReadOnlyList<string> PhotoUrls);
 
-public sealed record AdminListReviewsQuery(ReviewStatus? Status, int Page = 1, int PageSize = 30);
+/// <param name="Status">Имя статуса; пусто — все статусы.</param>
+public sealed record AdminListReviewsQuery(string? Status, int Page = 1, int PageSize = 30);
 
 public sealed class AdminListReviewsHandler(IAppDbContext db) : IHandler<AdminListReviewsQuery, PagedResult<AdminReviewDto>>
 {
@@ -235,7 +236,12 @@ public sealed class AdminListReviewsHandler(IAppDbContext db) : IHandler<AdminLi
         var page = Math.Max(1, q.Page);
         var size = Math.Clamp(q.PageSize, 1, 100);
         var query = db.Reviews.AsNoTracking().AsQueryable();
-        if (q.Status is { } s) query = query.Where(r => r.Status == s);
+        if (!string.IsNullOrWhiteSpace(q.Status))
+        {
+            if (!Enum.TryParse<ReviewStatus>(q.Status, true, out var s) || !Enum.IsDefined(s))
+                return Errors.Validation($"Статус отзыва: {string.Join(", ", Enum.GetNames<ReviewStatus>())} или пусто.", "bad_status");
+            query = query.Where(r => r.Status == s);
+        }
         var total = await query.CountAsync(ct);
         var rows = await (from r in query
                           join p in db.Products.AsNoTracking() on r.ProductId equals p.Id

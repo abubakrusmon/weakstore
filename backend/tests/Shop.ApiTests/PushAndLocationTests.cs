@@ -92,6 +92,78 @@ public class PushAndLocationTests(ApiFactory factory)
         Assert.Equal(live, await factory.WithDbAsync(db => db.PushSubscriptions.Where(s => s.UserId == id).Select(s => s.Endpoint).SingleAsync()));
     }
 
+    private sealed class CapturingPushService : HttpMessageHandler
+    {
+        public byte[] Body { get; private set; } = [];
+        public string Authorization { get; private set; } = "";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Body = await request.Content!.ReadAsByteArrayAsync(ct);
+            Authorization = request.Headers.Authorization!.ToString();
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        }
+    }
+
+    /// <summary>Расшифровка по RFC 8291/8188 — то же, что делает браузер своей половиной ключей подписки.</summary>
+    private static string Decrypt(byte[] body, ECDiffieHellman browser, byte[] browserPublic, byte[] auth)
+    {
+        var salt = body[..16];
+        var keyLength = body[20];
+        var serverPublic = body[21..(21 + keyLength)];
+        var cipher = body[(21 + keyLength)..];
+        using var server = ECDiffieHellman.Create(new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP256,
+            Q = new ECPoint { X = serverPublic[1..33], Y = serverPublic[33..] }
+        });
+        var secret = browser.DeriveRawSecretAgreement(server.PublicKey);
+        var ikm = HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 32, auth,
+            [.. "WebPush: info\0"u8, .. browserPublic, .. serverPublic]);
+        var key = HKDF.DeriveKey(HashAlgorithmName.SHA256, ikm, 16, salt, "Content-Encoding: aes128gcm\0"u8.ToArray());
+        var nonce = HKDF.DeriveKey(HashAlgorithmName.SHA256, ikm, 12, salt, "Content-Encoding: nonce\0"u8.ToArray());
+        var plain = new byte[cipher.Length - 16];
+        using var aes = new AesGcm(key, 16);
+        aes.Decrypt(nonce, cipher[..^16], cipher[^16..], plain);
+        // Хвост записи: разделитель 0x02 и необязательные нули.
+        return System.Text.Encoding.UTF8.GetString(plain, 0, Array.LastIndexOf(plain, (byte)2));
+    }
+
+    [Fact]
+    public async Task Test_subscription_can_decrypt_what_was_sent_with_generated_vapid_keys()
+    {
+        var (id, _) = await factory.NewUserAsync(UserType.Customer);
+        using var browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var q = browser.ExportParameters(false).Q;
+        byte[] browserPublic = [0x04, .. q.X!, .. q.Y!];
+        var auth = RandomNumberGenerator.GetBytes(16);
+        await factory.WithDbAsync(async db =>
+        {
+            db.PushSubscriptions.Add(PushSubscription.Create(id, $"https://fcm.googleapis.com/fcm/send/{Guid.NewGuid():N}",
+                Base64Url(browserPublic), Base64Url(auth), null));
+            return await db.SaveChangesAsync();
+        });
+        var (publicKey, privateKey) = VapidKeyGenerator.Create();
+        var service = new CapturingPushService();
+        var sender = new WebPushSender(new HttpClient(service),
+            new VapidOptions { Subject = "mailto:ops@weakstore.test", PublicKey = publicKey, PrivateKey = privateKey },
+            factory.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<WebPushSender>.Instance);
+
+        await sender.SendAsync(id, "Заголовок", "Текст уведомления");
+
+        Assert.Contains(publicKey, service.Authorization);
+        var message = System.Text.Json.JsonDocument.Parse(Decrypt(service.Body, browser, browserPublic, auth)).RootElement;
+        Assert.Equal("Заголовок", message.GetProperty("title").GetString());
+        Assert.Equal("Текст уведомления", message.GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public async Task Public_key_is_open_and_null_without_configuration()
+    {
+        var response = await HttpAssert.Ok(factory.Anonymous().GetAsync("/api/push/public-key"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, response.GetProperty("publicKey").ValueKind);
+    }
+
     [Fact]
     public async Task Impossible_jumps_are_kept_and_marked()
     {

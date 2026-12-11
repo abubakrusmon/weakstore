@@ -19,7 +19,8 @@ public sealed record UserDto(Guid Id, string Name, string? Email, string? Phone,
 /// </summary>
 public sealed record AuthResponse(
     string? AccessToken, DateTime? AccessTokenExpiresAt, string? RefreshToken, UserDto? User,
-    bool RequiresTwoFactor = false, string? ChallengeToken = null, bool TwoFactorSetupRequired = false);
+    bool RequiresTwoFactor = false, string? ChallengeToken = null, bool TwoFactorSetupRequired = false,
+    bool MustChangePassword = false);
 
 internal static class AuthHelper
 {
@@ -34,7 +35,8 @@ internal static class AuthHelper
         db.RefreshTokens.Add(RefreshToken.Create(
             user.Id, tokens.HashToken(refresh), DateTime.UtcNow.Add(tokens.RefreshLifetime), current.UserAgent, current.Ip, twoFactorVerified));
         await db.SaveChangesAsync(ct);
-        return new AuthResponse(access.Token, access.ExpiresAt, refresh, ToDto(user), TwoFactorSetupRequired: setupRequired);
+        return new AuthResponse(access.Token, access.ExpiresAt, refresh, ToDto(user), TwoFactorSetupRequired: setupRequired,
+            MustChangePassword: user.IsStaff && user.MustChangePassword);
     }
 
     /// <summary>Вход сотрудника с устройства, с которого он раньше не входил: письмо и запись в журнале безопасности.</summary>
@@ -438,7 +440,7 @@ public sealed class LogoutHandler(IAppDbContext db, ITokenService tokens) : IHan
 
 public sealed record GetMeQuery;
 
-public sealed record MeDto(UserDto User, IReadOnlyList<string> Permissions);
+public sealed record MeDto(UserDto User, IReadOnlyList<string> Permissions, bool MustChangePassword = false);
 
 public sealed class GetMeHandler(IAppDbContext db, ICurrentUser current, IPermissionService permissions) : IHandler<GetMeQuery, MeDto>
 {
@@ -453,32 +455,38 @@ public sealed class GetMeHandler(IAppDbContext db, ICurrentUser current, IPermis
             ? Permissions.All.Select(p => p.Code).ToList()
             : snapshot?.Permissions.OrderBy(p => p).ToList() ?? [];
 
-        return new MeDto(AuthHelper.ToDto(user), list);
+        return new MeDto(AuthHelper.ToDto(user), list, user.IsStaff && user.MustChangePassword);
     }
 }
 
 // ---------- Смена пароля ----------
 
-public sealed record ChangePasswordCommand(string? OldPassword, string NewPassword);
+/// <param name="CurrentPassword">Действующий пароль. <c>OldPassword</c> — прежнее имя поля, принимается тоже.</param>
+/// <param name="RefreshToken">Токен текущей сессии: она остаётся, остальные завершаются.</param>
+public sealed record ChangePasswordCommand(string? OldPassword, string NewPassword, string? CurrentPassword = null, string? RefreshToken = null);
 
-public sealed class ChangePasswordHandler(IAppDbContext db, ICurrentUser current, IPasswordHasher hasher, IAuditLogger audit)
+public sealed class ChangePasswordHandler(IAppDbContext db, ICurrentUser current, IPasswordHasher hasher, ITokenService tokens, IAuditLogger audit)
     : IHandler<ChangePasswordCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(ChangePasswordCommand r, CancellationToken ct)
     {
         if (current.UserId is not { } id) return Errors.Unauthorized();
+        // Требование то же, что при регистрации.
         if (r.NewPassword is null || r.NewPassword.Length < 8) return Errors.Validation("Новый пароль должен быть не короче 8 символов.");
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null) return Errors.Unauthorized();
         // Если пароля ещё нет (вход только по SMS), старый не требуется.
-        if (user.HasPassword && !hasher.Verify(r.OldPassword ?? "", user.PasswordHash))
+        if (user.HasPassword && !hasher.Verify(r.CurrentPassword ?? r.OldPassword ?? "", user.PasswordHash))
             return Errors.Validation("Старый пароль указан неверно.", "bad_old_password");
+        // Иначе временный пароль можно было бы «сменить» на него же.
+        if (user.MustChangePassword && hasher.Verify(r.NewPassword, user.PasswordHash))
+            return Errors.Validation("Новый пароль должен отличаться от временного.", "password_unchanged");
 
         user.SetPassword(hasher.Hash(r.NewPassword));
 
-        // Все сессии завершаются.
-        var sessions = await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ToListAsync(ct);
+        var keep = string.IsNullOrEmpty(r.RefreshToken) ? null : tokens.HashToken(r.RefreshToken);
+        var sessions = await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null && t.TokenHash != keep).ToListAsync(ct);
         AuthHelper.RevokeAll(sessions);
 
         if (user.IsStaff) audit.Log("auth.change_password", "User", id.ToString());

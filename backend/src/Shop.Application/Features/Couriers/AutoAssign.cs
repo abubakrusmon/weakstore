@@ -146,10 +146,9 @@ public sealed class AutoAssignStatusHandler(IAppDbContext db, AutoAssigner assig
 {
     public async Task<Result<AutoAssignStatusDto>> Handle(AutoAssignStatusQuery q, CancellationToken ct)
     {
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
         var waiting = db.Orders.AsNoTracking()
-            .Where(o => o.Status == OrderStatus.ReadyForDelivery && o.DeliveryType == DeliveryType.Courier && o.CourierId == null);
-        if (zones.Count > 0) waiting = waiting.Where(o => o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value));
+            .Where(o => o.Status == OrderStatus.ReadyForDelivery && o.DeliveryType == DeliveryType.Courier && o.CourierId == null)
+            .VisibleTo(db, await AdminScope.GetAsync(permissions, current, ct));
         return new AutoAssignStatusDto(await assigner.EnabledAsync(ct),
             (int)await db.NumberAsync(SettingKeys.AutoAssignMaxOrders, ct), await waiting.CountAsync(ct));
     }
@@ -167,12 +166,11 @@ public sealed class ListAssignmentDecisionsHandler(IAppDbContext db, IPermission
     {
         var page = Math.Max(1, q.Page);
         var size = Math.Clamp(q.PageSize, 1, 200);
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
+        var visible = db.Orders.AsNoTracking().VisibleTo(db, await AdminScope.GetAsync(permissions, current, ct));
 
         var query = from d in db.AssignmentDecisions.AsNoTracking()
-                    join o in db.Orders.AsNoTracking() on d.OrderId equals o.Id
-                    where (q.OrderId == null || d.OrderId == q.OrderId)
-                          && (zones.Count == 0 || (o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value)))
+                    join o in visible on d.OrderId equals o.Id
+                    where q.OrderId == null || d.OrderId == q.OrderId
                     select new { d, o.Number };
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(x => x.d.CreatedAt).Skip((page - 1) * size).Take(size).ToListAsync(ct);
@@ -196,8 +194,9 @@ public sealed class RunAutoAssignHandler(IAppDbContext db, AutoAssigner assigner
 {
     public async Task<Result<AutoAssignRunDto>> Handle(RunAutoAssignCommand c, CancellationToken ct)
     {
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
-        if (zones.Count > 0) return Errors.Forbidden("Запуск по всем зонам недоступен при ограничении по зонам.", "out_of_zone");
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (scope.Zones.Count > 0) return Errors.Forbidden("Запуск по всем зонам недоступен при ограничении по зонам.", "out_of_zone");
+        if (scope.LimitsItems()) return Errors.Forbidden("Запуск по всем заказам недоступен при ограничении по складам или категориям.", "out_of_scope");
 
         await using var handle = await locks.TryAcquireAsync(LockNames.AutoAssign, ct);
         if (handle is null) return Errors.Conflict("Автоназначение уже выполняется.", "auto_assign_busy");

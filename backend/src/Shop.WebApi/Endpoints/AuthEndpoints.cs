@@ -38,14 +38,14 @@ public static class AuthEndpoints
 
         // Вход по SMS-коду.
         g.MapPost("/otp/send", (PhoneBody b, IHandler<SendOtpCommand, OtpSentDto> h, CancellationToken ct) => h.Run(new SendOtpCommand(b.Phone), ct))
-            .AllowAnonymous().RequireRateLimiting("auth");
+            .AllowAnonymous().RequireRateLimiting(RateLimits.Otp);
         g.MapPost("/otp/verify", async (OtpVerifyBody b, IHandler<VerifyOtpCommand, AuthResponse> h, ITokenService t, HttpContext ctx, CancellationToken ct) =>
                 Respond(await h.Handle(new VerifyOtpCommand(b.Phone, b.Code, b.GuestToken), ct), ctx, t))
             .AllowAnonymous().RequireRateLimiting("auth");
 
         // Подтверждение email 6-значным кодом.
         g.MapPost("/email/send-code", (IHandler<SendEmailCodeCommand, EmailCodeSentDto> h, CancellationToken ct) => h.Run(new SendEmailCodeCommand(), ct))
-            .RequireAuthorization().RequireRateLimiting("auth");
+            .RequireAuthorization().RequireRateLimiting(RateLimits.Otp);
         g.MapPost("/email/confirm", (CodeBody b, IHandler<ConfirmEmailCommand, UserDto> h, CancellationToken ct) => h.Run(new ConfirmEmailCommand(b.Code), ct))
             .RequireAuthorization().RequireRateLimiting("auth");
 
@@ -71,7 +71,7 @@ public static class AuthEndpoints
                 if (!result.IsSuccess) ctx.Response.Cookies.Delete(RefreshCookie, BuildCookie(ctx, null));
                 return Respond(result, ctx, t);
             })
-            .AllowAnonymous().RequireRateLimiting("auth");
+            .AllowAnonymous().RequireRateLimiting(RateLimits.Refresh);
         g.MapPost("/logout", async (RefreshBody? b, IHandler<LogoutCommand, Unit> h, HttpContext ctx, CancellationToken ct) =>
             {
                 var token = ctx.Request.Cookies[RefreshCookie] ?? b?.RefreshToken ?? "";
@@ -82,12 +82,16 @@ public static class AuthEndpoints
             .AllowAnonymous();
 
         g.MapGet("/me", (IHandler<GetMeQuery, MeDto> h, CancellationToken ct) => h.Run(new GetMeQuery(), ct)).RequireAuthorization();
-        g.MapPost("/change-password", (ChangePasswordCommand c, IHandler<ChangePasswordCommand, Unit> h, CancellationToken ct) => h.Run(c, ct))
+        g.MapPost("/change-password", (ChangePasswordCommand c, IHandler<ChangePasswordCommand, Unit> h, HttpContext ctx, CancellationToken ct) =>
+                h.Run(c with { RefreshToken = ctx.Request.Cookies[RefreshCookie] ?? c.RefreshToken }, ct))
             .RequireAuthorization();
+        // Тот же ответ, что и /api/auth/me.
+        app.MapGet("/api/me", (IHandler<GetMeQuery, MeDto> h, CancellationToken ct) => h.Run(new GetMeQuery(), ct))
+            .RequireAuthorization().WithTags("Auth");
 
         // Сброс пароля по ссылке из письма.
         g.MapPost("/password/forgot", (ForgotBody b, IHandler<ForgotPasswordCommand, Unit> h, CancellationToken ct) => h.Run(new ForgotPasswordCommand(b.Email), ct))
-            .AllowAnonymous().RequireRateLimiting("auth");
+            .AllowAnonymous().RequireRateLimiting(RateLimits.Otp);
         g.MapPost("/password/reset", (ResetBody b, IHandler<ResetPasswordCommand, Unit> h, CancellationToken ct) => h.Run(new ResetPasswordCommand(b.Email, b.Code, b.NewPassword), ct))
             .AllowAnonymous().RequireRateLimiting("auth");
 

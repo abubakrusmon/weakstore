@@ -39,7 +39,14 @@ public static class StoreEndpoints
         // ---- Каталог (только для вошедших) ----
         g.MapGet("/categories", (IHandler<ListCategoriesQuery, IReadOnlyList<CategoryDto>> h, CancellationToken ct) => h.Run(new ListCategoriesQuery(), ct));
         g.MapGet("/products", ([AsParameters] ListProductsQuery q, IHandler<ListProductsQuery, PagedResult<ProductListItemDto>> h, CancellationToken ct) => h.Run(q, ct));
-        g.MapGet("/products/{slug}", (string slug, IHandler<GetProductQuery, ProductDto> h, CancellationToken ct) => h.Run(new GetProductQuery(slug), ct));
+        g.MapGet("/products/{slug}", async (string slug, HttpContext http, IHandler<GetProductQuery, ProductDto> h,
+            IHandler<RecordProductViewCommand, Unit> views, ILoggerFactory logs, CancellationToken ct) =>
+        {
+            var result = await h.Handle(new GetProductQuery(slug), ct);
+            if (!result.IsSuccess) return Http.ToProblem(result.Error!);
+            await ViewTracking.RecordAsync(http, views, result.Value!.Id, logs.CreateLogger("ViewTracking"), ct);
+            return Results.Ok(result.Value);
+        });
 
         g.MapGet("/categories/{slug}/filters", (string slug, IHandler<GetCategoryFiltersQuery, CategoryFiltersDto> h, CancellationToken ct) => h.Run(new GetCategoryFiltersQuery(slug), ct));
         g.MapGet("/compare", (string slugs, IHandler<CompareProductsQuery, CompareDto> h, CancellationToken ct) =>
@@ -97,7 +104,7 @@ public static class StoreEndpoints
             h.Run(new CheckoutCommand(b.DeliveryType, b.PaymentMethod, b.ContactName, b.ContactPhone, b.AddressText, b.Lat, b.Lng, b.Comment,
                 b.SlotId, b.ZoneId, b.AddressId, b.PhoneCode, key), ct));
         orders.MapPost("/phone-code", (PhoneBody b, IHandler<SendOrderPhoneCodeCommand, Shop.Application.Features.Auth.OtpSentDto> h, CancellationToken ct) =>
-            h.Run(new SendOrderPhoneCodeCommand(b.Phone), ct)).RequireRateLimiting("auth");
+            h.Run(new SendOrderPhoneCodeCommand(b.Phone), ct)).RequireRateLimiting(RateLimits.Otp);
         orders.MapGet("/{id:guid}/receipt", (Guid id, IHandler<GetMyReceiptQuery, ReceiptDto> h, CancellationToken ct) => h.Run(new GetMyReceiptQuery(id), ct));
         orders.MapGet("/", ([AsParameters] ListMyOrdersQuery q, IHandler<ListMyOrdersQuery, PagedResult<OrderDto>> h, CancellationToken ct) => h.Run(q, ct));
         orders.MapGet("/{id:guid}", (Guid id, IHandler<GetMyOrderQuery, OrderDto> h, CancellationToken ct) => h.Run(new GetMyOrderQuery(id), ct));

@@ -1,7 +1,8 @@
-# Только база (для dotnet run):     docker compose up -d
-# Всё вместе (база и API):          docker compose --profile app up -d --build
-# Дополнительно Redis:              docker compose --profile app --profile redis up -d  (и REDIS_CONNECTION=redis:6379)
-# Значения ниже — для локального запуска. Секреты задайте в файле .env рядом (в git не попадает).
+# Скопируйте .env.example в .env и заполните: паролей по умолчанию нет.
+#   API и база:                 docker compose up -d --build --wait
+#   Только база (dotnet run):   docker compose up -d postgres
+#   С HTTPS (Caddy):            docker compose --profile https up -d --build --wait
+#   С Redis:                    docker compose --profile redis up -d   (и REDIS_CONNECTION=redis:6379)
 services:
   postgres:
     image: postgres:17
@@ -9,7 +10,7 @@ services:
     environment:
       POSTGRES_DB: shop
       POSTGRES_USER: shop
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -21,34 +22,60 @@ services:
       retries: 20
 
   api:
-    profiles: [app]
     build: .
+    restart: on-failure:3
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "127.0.0.1:5080:8080"
+    # Настройки провайдеров (Sms__*, Payments__*, Push__* и т. п.) берутся из .env как есть.
+    env_file:
+      - path: .env
+        required: false
     environment:
-      ConnectionStrings__Default: Host=postgres;Database=shop;Username=shop;Password=${POSTGRES_PASSWORD:-shop_dev_password}
+      ConnectionStrings__Default: Host=postgres;Database=shop;Username=shop;Password=${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
       Database__AutoMigrate: "true"
       Jwt__Key: ${JWT_KEY:-}                      # обязателен, не короче 32 символов
       Seed__SuperAdmin__Email: ${SUPERADMIN_EMAIL:-}
       Seed__SuperAdmin__Password: ${SUPERADMIN_PASSWORD:-}   # не короче 12 символов
-      Seed__DemoData: "true"
-      Auth__RequireTwoFactorForStaff: ${REQUIRE_2FA:-false}
-      Sms__Provider: log
-      Email__Provider: log
-      Payments__Provider: fake
-      Payments__WebhookSecret: ${PAYMENTS_WEBHOOK_SECRET:-}
+      Seed__DemoData: ${SEED_DEMO_DATA:-false}
+      Auth__RequireTwoFactorForStaff: ${REQUIRE_2FA:-true}
+      Sms__Provider: ${Sms__Provider:-log}
+      Email__Provider: ${Email__Provider:-log}
+      Payments__Provider: ${Payments__Provider:-none}
       Redis__ConnectionString: ${REDIS_CONNECTION:-}
-      Cors__Origins__0: http://localhost:5173
+      Cors__Origins__0: ${CORS_ORIGIN:-http://localhost:5173}
+      ForwardedHeaders__KnownNetworks__0: ${DOCKER_SUBNET:-172.28.0.0/16}
     volumes:
       - shop-data:/data
+
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
 
   redis:
     profiles: [redis]
     image: redis:8-alpine
 
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.28.0.0/16}
+
 volumes:
   shop-pgdata:
   shop-data:
+  caddy-data:

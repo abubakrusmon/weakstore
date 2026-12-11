@@ -1,5 +1,4 @@
 using System.Text;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.SignalR;
@@ -15,6 +14,15 @@ using Shop.WebApi.Endpoints;
 using Shop.WebApi.Infrastructure;
 using Shop.WebApi.Realtime;
 using Shop.WebApi.Security;
+
+// Одноразовая команда: напечатать новую пару ключей Web Push и выйти.
+if (args.Contains("--generate-vapid"))
+{
+    var (publicKey, privateKey) = VapidKeyGenerator.Create();
+    Console.WriteLine($"Push__Vapid__PublicKey={publicKey}");
+    Console.WriteLine($"Push__Vapid__PrivateKey={privateKey}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +48,7 @@ if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("
         o.IncludeScopes = true;
     });
 }
+if (builder.Environment.IsProduction()) ProductionGuard.Check(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
@@ -112,18 +121,10 @@ builder.Services.AddSingleton<IRealtimePublisher, SignalRPublisher>();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 {
     var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-    if (origins.Length > 0) p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("X-Guest-Token");
+    if (origins.Length > 0) p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("X-Guest-Token", RequestLoggingMiddleware.Header);
 }));
 
-// Защита входа и регистрации от перебора: по умолчанию не более 10 запросов в минуту с одного IP.
-var authPerMinute = Math.Max(1, builder.Configuration.GetValue("RateLimits:AuthPerMinute", 10));
-builder.Services.AddRateLimiter(o =>
-{
-    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
-});
+builder.Services.AddShopRateLimits(builder.Configuration);
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -136,7 +137,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database", tags: ["ready"])
+    .AddCheck<MigrationsHealthCheck>("migrations", tags: ["ready"]);
 
 var app = builder.Build();
 
@@ -150,6 +153,7 @@ app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<MaintenanceMiddleware>();
+app.UseMiddleware<PasswordChangeMiddleware>();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
@@ -158,7 +162,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(); // документация API: /scalar/v1
 }
 
-// /health/live (и /health) — процесс жив; /health/ready — ещё и база данных отвечает.
+// /health/live (и /health) — процесс жив; /health/ready — ещё и база отвечает и все миграции применены.
 foreach (var path in new[] { "/health", "/health/live" })
     app.MapHealthChecks(path, new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();

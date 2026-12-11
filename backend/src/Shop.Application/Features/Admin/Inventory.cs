@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Application.Common;
+using Shop.Application.Features.Orders;
 using Shop.Domain.Catalog;
 using Shop.Domain.Common;
 using Shop.Domain.Orders;
@@ -444,7 +445,8 @@ public sealed class AssignSerialsHandler(IAppDbContext db, IAuditLogger audit, I
         if (item is null) return Errors.NotFound("Позиция заказа не найдена.");
         var scope = await AdminScope.GetAsync(permissions, current, ct);
         if (!scope.AllowsZone(order.DeliveryZoneId) && order.DeliveryZoneId is not null) return AdminScope.ForeignZone;
-        if (item.WarehouseId is { } reservedAt && !scope.AllowsWarehouse(reservedAt)) return AdminScope.ForeignWarehouse;
+        if (!scope.AllowsWarehouse(item.WarehouseId)) return AdminScope.ForeignWarehouse;
+        if (!(await OrderVisibility.ItemFilterAsync(db, scope, [item], ct))(item)) return OrderVisibility.ForeignItems;
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Returned or OrderStatus.Delivered or OrderStatus.PartiallyDelivered)
             return Errors.Conflict("Заказ уже закрыт: номера закрепить нельзя.", "order_closed");
 

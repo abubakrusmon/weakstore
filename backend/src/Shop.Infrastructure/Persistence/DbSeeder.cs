@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Shop.Application.Common;
 using Shop.Domain.Access;
@@ -10,8 +11,12 @@ using Shop.Domain.Users;
 
 namespace Shop.Infrastructure.Persistence;
 
-public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, IConfiguration config, ILogger<DbSeeder> logger)
+public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, IConfiguration config, ILogger<DbSeeder> logger,
+    IHostEnvironment? environment = null)
 {
+    /// <summary>Пароль из appsettings.Development.json: он есть в репозитории.</summary>
+    private const string DefaultDevPassword = "ChangeMe-Dev-12345";
+
     public async Task SeedAsync(CancellationToken ct = default)
     {
         await SeedSuperAdminAsync(ct);
@@ -37,9 +42,20 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, IConfigura
             logger.LogWarning("Супер-админа нет в базе, а Seed:SuperAdmin:Email / Password не заданы. Войти в панель будет невозможно.");
             return;
         }
+        var production = environment?.IsProduction() == true;
+        if (production)
+        {
+            // В Production пароль берётся только из переменной окружения: в файлах настроек секретов быть не должно.
+            if (Environment.GetEnvironmentVariable("Seed__SuperAdmin__Password") != password)
+                throw new InvalidOperationException("В Production пароль супер-админа задаётся переменной окружения Seed__SuperAdmin__Password.");
+            if (password.Contains("change", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Пароль супер-админа оставлен значением из примера.");
+        }
         if (password.Length < 12) throw new InvalidOperationException("Пароль супер-админа в Seed:SuperAdmin:Password должен быть не короче 12 символов.");
 
-        var user = User.Create(UserType.SuperAdmin, config["Seed:SuperAdmin:Name"] ?? "Супер-админ", email, null, hasher.Hash(password));
+        var user = User.Create(UserType.SuperAdmin, config["Seed:SuperAdmin:Name"] ?? "Супер-админ", email, null, hasher.Hash(password),
+            // Временным считается любой пароль из настроек в Production и пароль по умолчанию где угодно.
+            mustChangePassword: production || password == DefaultDevPassword);
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Создан первый супер-админ: {Email}", email);

@@ -156,7 +156,7 @@ public sealed class PermissionService(AppDbContext db, IMemoryCache cache) : IPe
             permissions.RemoveWhere(p => !Domain.Access.Permissions.IsValid(p));
         }
 
-        var snapshot = new PermissionSnapshot(user.Id, user.Type, user.CanSignIn(DateTime.UtcNow), permissions, user.Restriction);
+        var snapshot = new PermissionSnapshot(user.Id, user.Type, user.CanSignIn(DateTime.UtcNow), permissions, user.Restriction, user.MustChangePassword);
         cache.Set(Key(userId), snapshot, Ttl);
         return snapshot;
     }

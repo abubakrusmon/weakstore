@@ -33,7 +33,7 @@ public static class StoreTime
     }
 }
 
-public sealed record SettingDefinition(string Key, string Title, decimal? DefaultNumber, string? DefaultText, decimal Min = 0, decimal Max = 0)
+public sealed record SettingDefinition(string Key, string Title, decimal? DefaultNumber, string? DefaultText, decimal Min = 0, decimal Max = 0, IReadOnlyList<string>? Allowed = null)
 {
     public bool IsNumber => DefaultNumber is not null;
 }
@@ -61,6 +61,7 @@ public static class SettingKeys
     public const string OnFootMaxKg = "delivery.on_foot_max_kg";
     public const string BicycleMaxKg = "delivery.bicycle_max_kg";
     public const string Maintenance = "system.maintenance";
+    public const string PhotoRequiredMode = "delivery.photo_required_mode";
     public const string MaintenanceMessage = "system.maintenance_message";
     public const string DefaultMaintenanceMessage = "Ведутся технические работы. Загляните чуть позже.";
 
@@ -88,6 +89,8 @@ public static class SettingKeys
         new(BicycleMaxKg, "Курьер на велосипеде: вес заказа не больше, кг", 10, null, 0.1m, 100),
         new(Maintenance, "Режим обслуживания (1 — магазин закрыт для покупателей, 0 — работает)", 0, null, 0, 1),
         new(MaintenanceMessage, "Режим обслуживания: что показать покупателям", null, DefaultMaintenanceMessage),
+        new(PhotoRequiredMode, "Фото вручения: never — не требуется, failed_only — при недоставке и без передачи в руки, always — всегда",
+            null, "failed_only", Allowed: ["never", "failed_only", "always"]),
     ];
 }
 

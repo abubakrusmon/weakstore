@@ -198,6 +198,9 @@ public static class AdminEndpoints
         g.MapPost("/couriers/{id:guid}/block", (Guid id, BlockBody b, IHandler<BlockCourierCommand, Unit> h, CancellationToken ct) =>
                 h.Run(new BlockCourierCommand(id, b.Block), ct))
             .RequirePermission(Permissions.Couriers.Manage);
+        g.MapPost("/couriers/{id:guid}/reset-password", (Guid id, IHandler<ResetCourierPasswordCommand, CourierPasswordDto> h, CancellationToken ct) =>
+                h.Run(new ResetCourierPasswordCommand(id), ct))
+            .RequirePermission(Permissions.Couriers.Manage);
 
         // ---- Зоны и слоты доставки ----
         g.MapGet("/zones", (IHandler<ListZonesQuery, IReadOnlyList<ZoneDto>> h, CancellationToken ct) => h.Run(new ListZonesQuery(), ct))

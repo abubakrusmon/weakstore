@@ -47,6 +47,7 @@ public interface IAppDbContext
     DbSet<StockMovement> StockMovements { get; }
     DbSet<SerialUnit> SerialUnits { get; }
     DbSet<StockSubscription> StockSubscriptions { get; }
+    DbSet<ProductView> ProductViews { get; }
 
     DbSet<Cart> Carts { get; }
     DbSet<PromoCode> PromoCodes { get; }
@@ -119,7 +120,8 @@ public sealed record PermissionSnapshot(
     UserType Type,
     bool CanSignIn,
     IReadOnlySet<string> Permissions,
-    AdminRestriction? Restriction)
+    AdminRestriction? Restriction,
+    bool MustChangePassword = false)
 {
     public bool IsSuperAdmin => Type == UserType.SuperAdmin;
     public bool Has(string code) => IsSuperAdmin || Permissions.Contains(code);
@@ -216,6 +218,8 @@ public sealed class AuthOptions
     public const string Section = "Auth";
     /// <summary>Админам и супер-админу без включённой 2FA доступ в панель закрыт (кроме настройки 2FA).</summary>
     public bool RequireTwoFactorForStaff { get; set; } = true;
+    /// <summary>Сотрудник с временным паролем ничего не может, пока его не сменит.</summary>
+    public bool EnforcePasswordChange { get; set; } = true;
     public int MaxFailedLogins { get; set; } = 10;
     public int LockoutMinutes { get; set; } = 15;
     public int OtpTtlMinutes { get; set; } = 5;

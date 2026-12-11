@@ -1,6 +1,7 @@
 using Shop.Application.Features.Notifications;
 using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,33 @@ public static class DependencyInjection
         Timeout = TimeSpan.FromSeconds(15)
     };
 
+    private static readonly HttpClient RoutingHttp = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), AllowAutoRedirect = false });
+
+    private static void AddRouting(IServiceCollection services, IConfiguration config)
+    {
+        var options = config.GetSection(RoutingOptions.Section).Get<RoutingOptions>() ?? new RoutingOptions();
+        if (string.Equals(options.Provider, "straight", StringComparison.OrdinalIgnoreCase) || options.Provider.Length == 0)
+        {
+            services.AddSingleton<IRouteProvider, StraightLineRouteProvider>();
+            return;
+        }
+        if (!string.Equals(options.Provider, "osrm", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Routing:Provider — straight или osrm.");
+        if (!Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
+            throw new InvalidOperationException("Для Routing:Provider = osrm задайте Routing:BaseUrl.");
+
+        services.AddSingleton(options);
+        services.AddSingleton<RoutingCircuit>();
+        services.AddSingleton<IRouteProvider>(sp => new OsrmRouteProvider(RoutingHttp, options,
+            sp.GetRequiredService<IMemoryCache>(), sp.GetRequiredService<RoutingCircuit>(), sp.GetRequiredService<ILogger<OsrmRouteProvider>>()));
+    }
+
+    private static void RequireUrl(HttpCall call, string section)
+    {
+        if (!HttpTemplate.IsAllowedUrl(call.Url))
+            throw new InvalidOperationException($"{section}:Provider = http: задайте {section}:Http:Url (HTTPS).");
+    }
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         // Database:Provider = InMemory — режим разработки без PostgreSQL: данные живут, пока запущен API.
@@ -29,8 +57,9 @@ public static class DependencyInjection
         }
         else
         {
-            var connection = config.GetConnectionString("Default")
-                ?? throw new InvalidOperationException("Не задана строка подключения ConnectionStrings:Default.");
+            // Пароля по умолчанию нет: строка берётся из переменной окружения или appsettings.Local.json.
+            var connection = config.GetConnectionString("Default") is { Length: > 0 } configured ? configured
+                : throw new InvalidOperationException("Не задана строка подключения: переменная ConnectionStrings__Default или appsettings.Local.json.");
             services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connection));
             services.AddSingleton<IDistributedLock>(new PostgresDistributedLock(connection));
         }
@@ -41,6 +70,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddMemoryCache();
 
+        AddRouting(services, config);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
@@ -55,6 +85,14 @@ public static class DependencyInjection
         else if (string.Equals(providerName, "gateway", StringComparison.OrdinalIgnoreCase) && gateway.IsConfigured)
             services.AddScoped<IPaymentProvider>(sp => new GatewayPaymentProvider(GatewayHttp, gateway,
                 sp.GetRequiredService<ILogger<GatewayPaymentProvider>>()));
+        else if (string.Equals(providerName, "http", StringComparison.OrdinalIgnoreCase))
+        {
+            var options = config.GetSection(HttpPaymentOptions.Section).Get<HttpPaymentOptions>() ?? new HttpPaymentOptions();
+            if (!options.IsConfigured)
+                throw new InvalidOperationException("Payments:Provider = http: задайте Payments:Http:Create, Capture, Void и Refund (Url с HTTPS).");
+            services.AddScoped<IPaymentProvider>(sp => new HttpPaymentProvider(GatewayHttp, options,
+                sp.GetRequiredService<ILogger<HttpPaymentProvider>>()));
+        }
         else services.AddScoped<IPaymentProvider, NotConfiguredPaymentProvider>();
         services.AddSingleton<ITotpService, TotpService>();
         var dataProtection = services.AddDataProtection();
@@ -65,6 +103,12 @@ public static class DependencyInjection
 
         // SMS и почта: в разработке пишем в лог ("log"), иначе нужен реальный провайдер.
         if (string.Equals(config["Sms:Provider"], "log", StringComparison.OrdinalIgnoreCase)) services.AddSingleton<ISmsSender, LoggingSmsSender>();
+        else if (string.Equals(config["Sms:Provider"], "http", StringComparison.OrdinalIgnoreCase))
+        {
+            var options = config.GetSection(HttpSmsOptions.Section).Get<HttpSmsOptions>() ?? new HttpSmsOptions();
+            RequireUrl(options, "Sms");
+            services.AddSingleton<ISmsSender>(new HttpSmsSender(GatewayHttp, options));
+        }
         else services.AddSingleton<ISmsSender, NotConfiguredSmsSender>();
         if (string.Equals(config["Email:Provider"], "log", StringComparison.OrdinalIgnoreCase)) services.AddSingleton<IEmailSender, LoggingEmailSender>();
         else if (string.Equals(config["Email:Provider"], "smtp", StringComparison.OrdinalIgnoreCase))
@@ -84,8 +128,15 @@ public static class DependencyInjection
                 vapid, sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<ILogger<WebPushSender>>()));
         else services.AddSingleton<IPushSender, LoggingPushSender>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
-        // Подменные номера: пока заглушка, реальный провайдер телефонии подключается здесь.
-        services.AddSingleton<IPhoneMasking, StubPhoneMasking>();
+        // Подменные номера: заглушка или HTTP API телефонии (PhoneMasking:Provider = http).
+        if (string.Equals(config["PhoneMasking:Provider"], "http", StringComparison.OrdinalIgnoreCase))
+        {
+            var options = config.GetSection(HttpPhoneOptions.Section).Get<HttpPhoneOptions>() ?? new HttpPhoneOptions();
+            RequireUrl(options, "PhoneMasking");
+            services.AddSingleton<IPhoneMasking>(sp => new HttpPhoneMasking(GatewayHttp, options,
+                sp.GetRequiredService<ILogger<HttpPhoneMasking>>()));
+        }
+        else services.AddSingleton<IPhoneMasking, StubPhoneMasking>();
         services.AddSingleton<ISpreadsheet, ClosedXmlSpreadsheet>();
 
         services.AddScoped<DbSeeder>();

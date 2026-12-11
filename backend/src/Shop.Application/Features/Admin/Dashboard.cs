@@ -9,6 +9,7 @@ using Shop.Domain.Reviews;
 
 namespace Shop.Application.Features.Admin;
 
+public sealed record StatusCountDto(OrderStatus Status, int Count);
 public sealed record DayStatDto(DateOnly Date, int Orders, int Delivered, decimal? Revenue);
 public sealed record TopProductDto(Guid ProductId, string Name, int Quantity, decimal? Revenue);
 public sealed record DashboardCourierDto(Guid Id, string Name, CourierStatus Status, int ActiveOrders);
@@ -19,7 +20,7 @@ public sealed record LowStockDto(Guid VariantId, Guid ProductId, string Product,
 /// <summary>Поля, на которые у админа нет права, приходят как null (а не как ноль).</summary>
 public sealed record DashboardDto(
     DateTime From, DateTime To, string Currency,
-    int Orders, int Delivered, int Cancelled, int NotDelivered, IReadOnlyDictionary<string, int> ByStatus,
+    int Orders, int Delivered, int Cancelled, int NotDelivered, IReadOnlyList<StatusCountDto> ByStatus,
     decimal? Revenue, decimal? AverageCheck, decimal? OnTimeShare,
     IReadOnlyList<DayStatDto> Days, IReadOnlyList<TopProductDto> TopProducts,
     IReadOnlyList<ProblemOrderDto> ProblemOrders,
@@ -27,7 +28,8 @@ public sealed record DashboardDto(
 
 /// <summary>
 /// Заказы считаются по дате оформления, выручка и «вовремя» — по дате вручения. Выручка — вручённое минус возвраты.
-/// По умолчанию период — последние 30 дней.
+/// По умолчанию период — последние 30 дней. Админу с ограничением по складам или категориям выручка считается
+/// только по своим позициям, без доставки, скидок на заказ и возвратов.
 /// </summary>
 public sealed record DashboardQuery(DateTime? From, DateTime? To);
 
@@ -45,18 +47,21 @@ public sealed class DashboardHandler(IAppDbContext db, IPermissionService permis
         if ((to - from).TotalDays > 367) return Errors.Validation("Период — не больше года.", "bad_period");
 
         var finance = rights.Has(Permissions.Reports.Finance);
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
-        var orders = db.Orders.AsNoTracking().AsQueryable();
-        if (zones.Count > 0) orders = orders.Where(o => o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value));
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        var zones = scope.Zones;
+        var orders = db.Orders.AsNoTracking().VisibleTo(db, scope);
 
         var created = await orders.Where(o => o.CreatedAt >= from && o.CreatedAt < to)
             .Select(o => new { o.Status, o.CreatedAt }).ToListAsync(ct);
         var delivered = await orders.Include(o => o.Items)
             .Where(o => o.DeliveredAt != null && o.DeliveredAt >= from && o.DeliveredAt < to).ToListAsync(ct);
 
-        static decimal Earned(Order o) => (o.Status == OrderStatus.PartiallyDelivered
-            ? Math.Min(o.Total, o.Items.Sum(i => i.UnitPrice * i.DeliveredQuantity) + o.DeliveryPrice)
-            : o.Total) - o.RefundedAmount;
+        var mine = await OrderVisibility.ItemFilterAsync(db, scope, delivered.SelectMany(o => o.Items), ct);
+        decimal Earned(Order o) => scope.LimitsItems()
+            ? o.Items.Where(mine).Sum(i => i.UnitPrice * i.DeliveredQuantity)
+            : (o.Status == OrderStatus.PartiallyDelivered
+                ? Math.Min(o.Total, o.Items.Sum(i => i.UnitPrice * i.DeliveredQuantity) + o.DeliveryPrice)
+                : o.Total) - o.RefundedAmount;
 
         var revenue = delivered.Sum(Earned);
         var grace = TimeSpan.FromMinutes((double)await db.NumberAsync(SettingKeys.OnTimeGraceMinutes, ct));
@@ -72,7 +77,7 @@ public sealed class DashboardHandler(IAppDbContext db, IPermissionService permis
         }
 
         // Топ товаров по числу вручённых штук.
-        var lines = delivered.SelectMany(o => o.Items).Where(i => i.DeliveredQuantity > 0).ToList();
+        var lines = delivered.SelectMany(o => o.Items).Where(i => i.DeliveredQuantity > 0 && mine(i)).ToList();
         var variantIds = lines.Select(i => i.VariantId).Distinct().ToList();
         var variantProducts = await (from v in db.ProductVariants.AsNoTracking()
                                      join p in db.Products.AsNoTracking() on v.ProductId equals p.Id
@@ -127,7 +132,7 @@ public sealed class DashboardHandler(IAppDbContext db, IPermissionService permis
             created.Count(o => o.Status is OrderStatus.Delivered or OrderStatus.PartiallyDelivered),
             created.Count(o => o.Status == OrderStatus.Cancelled),
             created.Count(o => o.Status == OrderStatus.NotDelivered),
-            created.GroupBy(o => o.Status).ToDictionary(g => g.Key.ToString(), g => g.Count()),
+            created.GroupBy(o => o.Status).OrderBy(g => g.Key).Select(g => new StatusCountDto(g.Key, g.Count())).ToList(),
             finance ? revenue : null,
             finance && delivered.Count > 0 ? Math.Round(revenue / delivered.Count, 2) : null,
             timed.Count == 0 ? null : Math.Round((decimal)timed.Count(o => o.DeliveredAt <= o.DueAt!.Value + grace) / timed.Count, 4),

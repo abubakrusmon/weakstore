@@ -85,10 +85,9 @@ public sealed class AdminListOrdersHandler(IAppDbContext db, IPermissionService 
     {
         var page = Math.Max(1, q.Page);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
-        var (mask, zones) = await OrderScope.GetAsync(permissions, current, ct);
+        var (mask, _) = await OrderScope.GetAsync(permissions, current, ct);
 
-        var query = db.Orders.AsNoTracking().AsQueryable();
-        if (zones.Count > 0) query = query.Where(o => o.DeliveryZoneId != null && zones.Contains(o.DeliveryZoneId.Value));
+        var query = db.Orders.AsNoTracking().VisibleTo(db, await AdminScope.GetAsync(permissions, current, ct));
         if (q.Status is { } s) query = query.Where(o => o.Status == s);
         if (q.Number is { } n) query = query.Where(o => o.Number == n);
         if (q.From is { } f) { var fromUtc = StoreTime.Range(f, null).From; query = query.Where(o => o.CreatedAt >= fromUtc); }
@@ -112,24 +111,31 @@ public sealed class AdminGetOrderHandler(IAppDbContext db, IPermissionService pe
 {
     public async Task<Result<OrderDto>> Handle(AdminGetOrderQuery q, CancellationToken ct)
     {
-        var (mask, zones) = await OrderScope.GetAsync(permissions, current, ct);
-        var order = await db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.History).FirstOrDefaultAsync(o => o.Id == q.Id, ct);
-        if (order is null) return Errors.NotFound("Заказ не найден.");
-        if (zones.Count > 0 && (order.DeliveryZoneId is null || !zones.Contains(order.DeliveryZoneId.Value))) return Errors.Forbidden("Заказ вне вашей зоны.");
-        return OrderMapper.ToDto(order, false, mask);
+        var (mask, _) = await OrderScope.GetAsync(permissions, current, ct);
+        var (order, error) = await OrderAccess.LoadAsync(db, permissions, current, q.Id, ct, read: true);
+        return order is null ? error! : OrderMapper.ToDto(order, false, mask);
     }
 }
 
-/// <summary>Загрузка заказа с проверкой области доступа админа (зоны доставки).</summary>
+/// <summary>Загрузка заказа с проверкой области доступа админа: зоны, склады, категории.</summary>
 internal static class OrderAccess
 {
-    public static async Task<(Order? Order, Error? Error)> LoadAsync(IAppDbContext db, IPermissionService permissions, ICurrentUser current, Guid id, CancellationToken ct)
+    /// <param name="read">
+    /// true — только просмотр: достаточно одной своей позиции. По умолчанию заказ нужен для изменения
+    /// или денег, и своими должны быть все позиции.
+    /// </param>
+    public static async Task<(Order? Order, Error? Error)> LoadAsync(IAppDbContext db, IPermissionService permissions, ICurrentUser current,
+        Guid id, CancellationToken ct, bool read = false)
     {
         var order = await db.Orders.Include(o => o.Items).Include(o => o.History).FirstOrDefaultAsync(o => o.Id == id, ct);
         if (order is null) return (null, Errors.NotFound("Заказ не найден."));
-        var (_, zones) = await OrderScope.GetAsync(permissions, current, ct);
-        if (zones.Count > 0 && (order.DeliveryZoneId is null || !zones.Contains(order.DeliveryZoneId.Value)))
-            return (null, Errors.Forbidden("Заказ вне вашей зоны."));
+        var scope = await AdminScope.GetAsync(permissions, current, ct);
+        if (!scope.AllowsZone(order.DeliveryZoneId)) return (null, Errors.Forbidden("Заказ вне вашей зоны."));
+        if (scope.LimitsItems())
+        {
+            var mine = await OrderVisibility.ItemFilterAsync(db, scope, order.Items, ct);
+            if (!(read ? order.Items.Any(mine) : order.Items.All(mine))) return (null, OrderVisibility.ForeignItems);
+        }
         return (order, null);
     }
 }

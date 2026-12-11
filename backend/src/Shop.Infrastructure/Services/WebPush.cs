@@ -21,6 +21,19 @@ public sealed class VapidOptions
     public bool IsConfigured => Subject.Length > 0 && PublicKey.Length > 0 && PrivateKey.Length > 0;
 }
 
+/// <summary>Пара ключей VAPID (P-256, base64url) для Push__Vapid__PublicKey и __PrivateKey.</summary>
+public static class VapidKeyGenerator
+{
+    public static (string PublicKey, string PrivateKey) Create()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var p = key.ExportParameters(true);
+        return (Base64Url([0x04, .. p.Q.X!, .. p.Q.Y!]), Base64Url(p.D!));
+    }
+
+    private static string Base64Url(byte[] bytes) => System.Buffers.Text.Base64Url.EncodeToString(bytes);
+}
+
 public sealed class WebPushKeys(VapidOptions options) : IWebPushKeys
 {
     public string? PublicKey => options.IsConfigured ? options.PublicKey : null;
