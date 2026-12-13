@@ -6,6 +6,7 @@ import { stockImage } from '@/shared/lib/stockImage'
 import { useI18n } from '@/shared/i18n/I18n'
 import { useAuth } from '@/features/auth/AuthContext'
 import { VideoShowcase } from './VideoShowcase'
+import { Cta } from './Cta'
 import { Showcase } from '@/features/shopper/Showcase'
 import { Icon } from '@/features/admin/icons'
 import { Skeleton } from '@/shared/ui/Skeleton'
@@ -304,16 +305,7 @@ function GuestHome() {
         </div>
       </section>
 
-      <section className="container sect" aria-label={t('Присоединяйтесь')}>
-        <div className="cta" data-rv>
-          <h2>{t('Готовы выбрать свой смартфон?')}</h2>
-          <p>{t('Зарегистрируйтесь — и каталог откроется сразу.')}</p>
-          <div className="hero-actions">
-            <Link to="/register" className="btn btn-white">{t('Зарегистрироваться')}</Link>
-            <Link to="/login" className="btn btn-secondary">{t('У меня уже есть аккаунт')}</Link>
-          </div>
-        </div>
-      </section>
+      <Cta />
     </>
   )
 }
