@@ -119,7 +119,13 @@ const admin: Row[] = [
   ['Завершить все', 'End all', 'Қатъи ҳама'],
 ]
 
-const rows: Row[] = [...shopper, ...admin]
+const courier: Row[] = [
+  ['Неотправленных действий: {n}. Отправим, когда появится связь.', 'Unsent actions: {n}. They will be sent when the connection returns.', 'Амалҳои нофиристода: {n}. Ҳангоми пайдо шудани алоқа мефиристем.'],
+  ['Сервер не принял действие:', 'The server rejected an action:', 'Сервер амалро қабул накард:'],
+  ['Понятно', 'Got it', 'Фаҳмо'],
+]
+
+const rows: Row[] = [...shopper, ...admin, ...courier]
 
 export const enMore: Record<string, string> = Object.fromEntries(rows.map(([ru, en]) => [ru, en]))
 export const tgMore: Record<string, string> = Object.fromEntries(rows.map(([ru, , tg]) => [ru, tg]))

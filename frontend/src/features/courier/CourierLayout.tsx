@@ -12,6 +12,7 @@ import { resetNet, useNet } from './net'
 import './courier.css'
 import { useI18n } from '@/shared/i18n/I18n'
 import '@/shared/ui/panel.css'
+import { OfflineBar } from './OfflineBar'
 
 const PING_MS = 45_000
 const GEO_HINT_KEY = 'wk_geo_hint'
@@ -46,6 +47,15 @@ export function CourierLayout() {
   const { theme, toggle } = useTheme()
   const [onDenied] = useState(() => () => { if (!hintSeen()) { rememberHint(); setGeoHint(true) } })
   useEffect(() => resetNet, [])
+  // Панель курьера можно поставить на телефон как приложение: манифест подключаем только здесь.
+  useEffect(() => {
+    const link = document.createElement('link')
+    link.rel = 'manifest'
+    link.href = '/courier.webmanifest'
+    document.head.appendChild(link)
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')?.catch(() => undefined)
+    return () => link.remove()
+  }, [])
   const shift = useQuery({ queryKey: ['courier', 'shift'], queryFn: courierApi.shift, refetchInterval: 60_000 })
   const state = shift.data?.status ?? 'OffShift'
   useLocationPing(state !== 'OffShift', onDenied)
@@ -80,6 +90,7 @@ export function CourierLayout() {
       </header>
       {net.offline && <p className="cr-offline" role="alert">{t('Нет соединения')}</p>}
       <main className="cr-main">
+        <OfflineBar />
         {geoHint && (
           <div className="cr-note" role="status">
             {t('Нет доступа к геопозиции: диспетчер не видит, где вы. Разрешите «Местоположение» для этого сайта в настройках браузера и обновите страницу.')}

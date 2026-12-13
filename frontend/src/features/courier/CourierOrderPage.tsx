@@ -12,6 +12,8 @@ import { DeliveryPhoto } from './DeliveryPhoto'
 import { codeLength, groupItems, PartialDelivery } from './PartialDelivery'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { enqueue, optimistic } from './offline'
+import { useAuth } from '@/features/auth/AuthContext'
 
 type Panel = null | 'code' | 'partial' | 'fail' | 'serials'
 
@@ -22,6 +24,7 @@ export function CourierOrderPage() {
   const { t } = useI18n()
   const { id = '' } = useParams()
   const qc = useQueryClient()
+  const { user } = useAuth()
   const [panel, setPanel] = useState<Panel>(null)
   const [code, setCode] = useState('')
   const [reason, setReason] = useState('')
@@ -45,7 +48,15 @@ export function CourierOrderPage() {
       : messageOf(e)),
   })
   const act = (fn: () => Promise<CourierOrder>) => { setError(''); run.mutate(fn) }
-  const setStatus = (s: StatusAction, extra: StatusExtra = {}) => act(() => courierApi.status(id, s, extra))
+  const setStatus = (s: StatusAction, extra: StatusExtra = {}) => act(async () => {
+    try { return await courierApi.status(id, s, extra) } catch (e) {
+      const current = qc.getQueryData<CourierOrder>(['courier', 'order', id])
+      // Отказ сервера показываем как обычно; а вот без связи действие запоминаем и отправим позже.
+      if (e instanceof ApiError || !user || !current) throw e
+      enqueue({ userId: user.id, orderId: id, number: current.number, status: s, extra })
+      return optimistic(current, s)
+    }
+  })
 
   if (!q.data) return q.isLoading ? <Loading /> : <LoadError error={q.error} onRetry={() => void q.refetch()} />
   const o = q.data
