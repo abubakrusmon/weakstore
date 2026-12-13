@@ -197,3 +197,11 @@
   .adm-top .adm-linkbtn { white-space: nowrap; font-size: 14px; padding: 4px 6px; }
   .adm-panel input:is([type='date'], [type='time']) { flex: 1 1 140px; min-width: 140px; }
 }
+
+/* операции склада и IMEI */
+.adm-op { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+.adm-op textarea, .adm-op input { width: 100%; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: var(--r-input); background: var(--surface); }
+.adm-serial { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.adm-chips li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-pale); font-variant-numeric: tabular-nums; }
+.adm-chips button { min-width: 24px; min-height: 24px; text-align: center; }

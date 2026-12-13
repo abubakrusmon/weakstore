@@ -28,6 +28,7 @@ const items = [
   { to: '/admin/collections', label: 'Подборки', end: false, perm: 'banners.manage', icon: 'box' },
   { to: '/admin/pages', label: 'Страницы сайта', end: false, perm: 'pages.manage', icon: 'log' },
   { to: '/admin/templates', label: 'Шаблоны уведомлений', end: false, perm: 'templates.manage', icon: 'bell' },
+  { to: '/admin/finance', label: 'Финансы и выплаты', end: false, perm: 'couriers.payouts', icon: 'money' },
   { to: '/admin/reports', label: 'Отчёты', end: false, perm: ['reports.sales', 'reports.delivery'], icon: 'chart' },
 ] as { to: string; label: string; end: boolean; perm: string | string[] | null; icon: string }[]
 const superItems = [

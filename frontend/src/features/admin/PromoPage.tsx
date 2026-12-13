@@ -7,6 +7,7 @@ import { Input } from '@/shared/ui/Input'
 import { dateTime } from '@/shared/lib/format'
 import { adminApi, promoTypeLabel, type Promo } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { BonusSettings } from './BonusSettings'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Empty } from '@/shared/ui/Empty'
 
@@ -81,6 +82,7 @@ export function PromoPage() {
           </table>
         </div>
       ))}
+      <BonusSettings />
     </>
   )
 }

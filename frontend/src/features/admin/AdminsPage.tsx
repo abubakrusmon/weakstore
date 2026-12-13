@@ -10,6 +10,7 @@ import { adminApi } from './adminApi'
 import { AccessEditor, Roles } from './AccessEditor'
 import { superApi, type FullAdmin } from './superApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { AdminSessions } from './AdminSessions'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function AdminsPage() {
@@ -23,6 +24,7 @@ export function AdminsPage() {
   const [pw, setPw] = useState('')
   const [roleIds, setRoleIds] = useState<string[]>([])
   const [editing, setEditing] = useState<FullAdmin | null>(null)
+  const [sessionsOf, setSessionsOf] = useState<{ id: string; name: string } | null>(null)
   const tq = useQuery({ queryKey: ['adm-role-templates'], queryFn: adminApi.roleTemplates, retry: false })
   const [err, setErr] = useState('')
   const [notice, setNotice] = useState('')
@@ -66,6 +68,7 @@ export function AdminsPage() {
         </form>
       )}
       {editing && <AccessEditor key={editing.id} admin={editing} admins={q.data ?? []} templates={tq.data ?? []} onDone={(m) => { setEditing(null); if (m) { setNotice(m); void refresh() } }} />}
+      {sessionsOf && <AdminSessions key={sessionsOf.id} admin={sessionsOf} onClose={() => setSessionsOf(null)} />}
       {!open && err && <p role="alert" className="form-error">{err}</p>}
       {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
@@ -83,6 +86,7 @@ export function AdminsPage() {
                   <td>{a.isBlocked ? <span className="pill">{t('Заблокирован')}</span> : t('Активен')}</td>
                   <td>{a.type === 'Admin' && <span className="adm-inline">
                     <button type="button" className="adm-linkbtn" aria-label={t('Права: {name}', { name: a.name })} onClick={() => { setEditing(a); setNotice('') }}>{t('Права')}</button>
+                    <button type="button" className="adm-linkbtn" aria-label={t('Сессии: {name}', { name: a.name })} onClick={() => setSessionsOf({ id: a.id, name: a.name })}>{t('Сессии')}</button>
                     <button type="button" className="adm-linkbtn" onClick={() => { if (a.isBlocked || window.confirm(t('Заблокировать «{name}»?', { name: a.name }))) block.mutate({ id: a.id, block: !a.isBlocked }) }}>{a.isBlocked ? t('Разблокировать') : t('Заблокировать')}</button>
                     <button type="button" className="adm-linkbtn" onClick={() => { if (window.confirm(t('Сбросить пароль?'))) reset.mutate(a.id) }}>{t('Сбросить пароль')}</button>
                     <button type="button" className="adm-linkbtn" aria-label={`${t('Удалить')}: ${a.name}`} onClick={() => { if (window.confirm(t('Удалить администратора «{name}»?', { name: a.name }))) remove.mutate(a.id) }}>{t('Удалить')}</button>

@@ -8,6 +8,7 @@ import { Select } from '@/shared/ui/Select'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, courierStatusLabel, transportLabel, type DispatchOrder, type LiveCourier } from './adminApi'
 import { useI18n, type Translate } from '@/shared/i18n/I18n'
+import { AutoAssignPanel } from './AutoAssignPanel'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Empty } from '@/shared/ui/Empty'
 
@@ -59,6 +60,7 @@ export function DispatchPage() {
   return (
     <>
       <div className="adm-head"><h1>{t('Диспетчерская')}</h1><span className="adm-muted">{t('Обновляется каждые 15 секунд')}</span></div>
+      <AutoAssignPanel />
       {q.isPending && <Skeleton variant="table" />}
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
       {d && (

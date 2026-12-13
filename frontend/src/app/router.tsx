@@ -42,6 +42,7 @@ import { StockPage } from '@/features/admin/StockPage'
 import { PromoPage } from '@/features/admin/PromoPage'
 import { AdminsPage } from '@/features/admin/AdminsPage'
 import { AuditPage } from '@/features/admin/AuditPage'
+import { FinancePage } from '@/features/admin/FinancePage'
 import { CustomersPage } from '@/features/admin/CustomersPage'
 import { ReviewsPage } from '@/features/admin/ReviewsPage'
 import { ZonesPage } from '@/features/admin/ZonesPage'
@@ -106,6 +107,7 @@ export const routes: RouteObject[] = [
               { path: 'stock', element: <StockPage /> },
               { path: 'promo', element: <PromoPage /> },
               { path: 'reports', element: <ReportsPage /> },
+              { path: 'finance', element: <FinancePage /> },
               { path: 'banners', element: <BannersPage /> },
               { path: 'collections', element: <CollectionsPage /> },
               { path: 'discounts', element: <DiscountsPage /> },

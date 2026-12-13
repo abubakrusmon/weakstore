@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/Input'
 import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, courierStatusLabel, ORDER_STATUSES, tone, type AdminOrder } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { OrderSerials } from './OrderSerials'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function AdminOrderPage() {
@@ -101,6 +102,8 @@ export function AdminOrderPage() {
           </section>
         )}
       </div>
+
+      {can('orders.edit') && <OrderSerials order={o} />}
 
       {o.history && o.history.length > 0 && (
         <section className="adm-panel">

@@ -13,7 +13,7 @@ using Shop.Domain.Access;
 
 namespace Shop.Application.Features.Orders;
 
-public sealed record OrderItemDto(Guid VariantId, string Sku, string Name, decimal UnitPrice, int Quantity, int DeliveredQuantity, decimal LineTotal);
+public sealed record OrderItemDto(Guid VariantId, string Sku, string Name, decimal UnitPrice, int Quantity, int DeliveredQuantity, decimal LineTotal, Guid Id);
 public sealed record OrderHistoryDto(OrderStatus Status, Guid ChangedBy, string? Comment, DateTime CreatedAt);
 
 public sealed record OrderDto(
@@ -34,7 +34,7 @@ internal static class OrderMapper
             maskPersonal ? PersonalData.MaskAddress(o.AddressText) : o.AddressText,
             o.Comment, o.Subtotal, o.Discount, o.DeliveryPrice, o.Total, o.CourierId, o.CreatedAt,
             showCode ? o.DeliveryCode : null,
-            o.Items.Select(i => new OrderItemDto(i.VariantId, i.Sku, i.NameSnapshot, i.UnitPrice, i.Quantity, i.DeliveredQuantity, i.LineTotal)).ToList(),
+            o.Items.Select(i => new OrderItemDto(i.VariantId, i.Sku, i.NameSnapshot, i.UnitPrice, i.Quantity, i.DeliveredQuantity, i.LineTotal, i.Id)).ToList(),
             o.History.OrderBy(h => h.CreatedAt).Select(h => new OrderHistoryDto(h.Status, h.ChangedBy, h.Comment, h.CreatedAt)).ToList());
     }
 }

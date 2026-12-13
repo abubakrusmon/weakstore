@@ -1,36 +1,14 @@
 import { Select } from '@/shared/ui/Select'
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthContext'
 import { messageOf } from '@/features/auth/errors'
 import { Button } from '@/shared/ui/Button'
-import { adminApi, type StockRow } from './adminApi'
+import { adminApi } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { SerialSearch, StockOps } from './StockOps'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Empty } from '@/shared/ui/Empty'
-
-function ReceiveCell({ r }: { r: StockRow }) {
-  const { t } = useI18n()
-  const qc = useQueryClient()
-  const [open, setOpen] = useState(false)
-  const [qty, setQty] = useState('')
-  const [err, setErr] = useState('')
-  const m = useMutation({
-    mutationFn: () => adminApi.receive(r.variantId, r.warehouseId, Number(qty), 'Приход через панель'),
-    onSuccess: () => { setOpen(false); setQty(''); setErr(''); void qc.invalidateQueries({ queryKey: ['adm-stock'] }) },
-    onError: (e) => setErr(messageOf(e)),
-  })
-  if (!open) return <button type="button" className="adm-linkbtn" onClick={() => setOpen(true)} aria-label={t('Приход {sku}', { sku: r.sku })}>{t('+ Приход')}</button>
-  const n = Number(qty)
-  return (
-    <span className="adm-inline">
-      <input aria-label={t('Количество {sku}', { sku: r.sku })} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} />
-      <button type="button" className="adm-linkbtn" disabled={!(n > 0) || m.isPending} onClick={() => m.mutate()}>{t('ОК')}</button>
-      <button type="button" className="adm-linkbtn" onClick={() => { setOpen(false); setErr('') }}>×</button>
-      {err && <span role="alert" className="field-error">{err}</span>}
-    </span>
-  )
-}
 
 export function StockPage() {
   const { t } = useI18n()
@@ -47,6 +25,7 @@ export function StockPage() {
   return (
     <>
       <h1>{t('Склад')}</h1>
+      <SerialSearch />
       <form className="adm-filters" onSubmit={(e) => { e.preventDefault(); setTerm(search.trim()); setPage(1) }}>
         <Select aria-label={t('Склад')} value={warehouse} onChange={(e) => { setWarehouse(e.target.value); setPage(1) }}>
           <option value="">{t('Все склады')}</option>
@@ -61,14 +40,14 @@ export function StockPage() {
       {q.data && (q.data.items.length === 0 ? <Empty icon="box">{t('Позиций не найдено.')}</Empty> : (
         <div className="adm-table-wrap">
           <table className="adm-table">
-            <thead><tr><th>{t('Товар')}</th><th>SKU</th><th>{t('Склад')}</th><th>{t('Всего')}</th><th>{t('Резерв')}</th><th>{t('Доступно')}</th>{can('stock.adjust') && <th></th>}</tr></thead>
+            <thead><tr><th>{t('Товар')}</th><th>SKU</th><th>{t('Склад')}</th><th>{t('Всего')}</th><th>{t('Резерв')}</th><th>{t('Доступно')}</th>{(can('stock.adjust') || can('stock.inventory')) && <th></th>}</tr></thead>
             <tbody>
               {q.data.items.map((r) => (
                 <tr key={r.variantId + r.warehouseId}>
                   <td>{r.productName}<div className="adm-muted">{r.variantName}</div></td>
                   <td>{r.sku}</td><td>{r.warehouseName}</td><td>{r.quantity}</td><td>{r.reserved}</td>
                   <td>{r.available}{r.isLow && <span className="pill bad">{t('мало')}</span>}</td>
-                  {can('stock.adjust') && <td><ReceiveCell r={r} /></td>}
+                  {(can('stock.adjust') || can('stock.inventory')) && <td><StockOps r={r} warehouses={wh.data ?? []} /></td>}
                 </tr>
               ))}
             </tbody>

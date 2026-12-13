@@ -32,7 +32,7 @@ export interface CheckoutInput {
   addressId?: string | null; phoneCode?: string | null
 }
 
-export interface OrderItem { variantId: string; sku: string; name: string; unitPrice: number; quantity: number; deliveredQuantity?: number; lineTotal: number }
+export interface OrderItem { variantId: string; sku: string; name: string; unitPrice: number; quantity: number; deliveredQuantity?: number; lineTotal: number; id?: string }
 export interface OrderHistory { status: string; comment: string | null; createdAt: string }
 export interface Order {
   id: string; number: number; status: string; deliveryType: DeliveryType; paymentMethod: PaymentMethod; paymentStatus: string
