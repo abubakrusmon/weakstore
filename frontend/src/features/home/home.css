@@ -300,6 +300,12 @@
 .term:hover .term-art i + i { animation-delay: .9s; }
 @keyframes ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
 
+/* «Почему WeakStore»: те же карточки, что у преимуществ, плюс крупный номер */
+.why-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.why-n { position: absolute; top: 18px; right: 22px; font-family: var(--font-logo); font-style: italic; font-weight: 900; font-size: 52px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.perk:first-child .why-n { -webkit-text-stroke-color: rgba(255,255,255,.6); }
+@media (max-width: 960px) { .why-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .why-cards { grid-template-columns: 1fr; } }
 @media (max-width: 960px) { .perks, .terms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .flow { grid-template-columns: 1fr; }

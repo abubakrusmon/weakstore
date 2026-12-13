@@ -11,10 +11,10 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import './home.css'
 
 const advantages = [
-  { t: 'Оригинальная продукция', d: 'IMEI и серийный номер указаны в заказе, курьер сверяет их при вручении.' },
-  { t: 'Гарантия', d: 'Срок указан в карточке товара, документ хранится в личном кабинете.' },
-  { t: 'Проверка при вручении', d: 'Осмотрите и включите устройство при курьере — до оплаты.' },
-  { t: 'Быстрая доставка', d: 'Выберите удобное время доставки или заберите заказ сами.' },
+  { icon: 'check', t: 'Оригинальная продукция', d: 'IMEI и серийный номер указаны в заказе, курьер сверяет их при вручении.' },
+  { icon: 'shield', t: 'Гарантия', d: 'Срок указан в карточке товара, документ хранится в личном кабинете.' },
+  { icon: 'phone', t: 'Проверка при вручении', d: 'Осмотрите и включите устройство при курьере — до оплаты.' },
+  { icon: 'truck', t: 'Быстрая доставка', d: 'Выберите удобное время доставки или заберите заказ сами.' },
 ]
 
 
@@ -147,6 +147,31 @@ function usePauseOffscreen() {
   }, [])
 }
 
+function Why() {
+  const { t } = useI18n()
+  return (
+    <section className="container sect" aria-labelledby="h-why">
+      <h2 id="h-why" data-rv>{t('Почему WeakStore')}</h2>
+      <div className="why-cards" onPointerMove={spot}>
+        {advantages.map((a, i) => (
+          <div key={a.t} className="fx perk" data-rv>
+            <span className="fx-mark" aria-hidden="true"><Icon name={a.icon} size={150} /></span>
+            <span className="why-n" aria-hidden="true">{`0${i + 1}`}</span>
+            <span className="fx-ic" aria-hidden="true"><Icon name={a.icon} size={28} /></span>
+            <h3>{t(a.t)}</h3><p>{t(a.d)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Для вошедших: тот же блок, плюс появление при прокрутке (у гостя его включает вся страница). */
+function ShopperWhy() {
+  useReveal()
+  return <Why />
+}
+
 const fallbackCats = [
   { n: 'Смартфоны', to: '/catalog?cat=phones' },
   { n: 'Аксессуары', to: '/catalog?cat=accessories' },
@@ -212,12 +237,7 @@ function GuestHome() {
         <Bento />
       </section>
 
-      <section className="container sect" aria-labelledby="h-why">
-        <h2 id="h-why" data-rv>{t('Почему WeakStore')}</h2>
-        <div className="why">
-          {advantages.map((a) => <div key={a.t} className="why-item" data-rv><h3>{t(a.t)}</h3><p>{t(a.d)}</p></div>)}
-        </div>
-      </section>
+      <Why />
 
       <VideoShowcase id="h-vid-guest" />
 
@@ -325,14 +345,7 @@ export function HomePage() {
 
       <VideoShowcase />
 
-      <section className="container sect" aria-labelledby="h-why">
-        <h2 id="h-why">{t('Почему WeakStore')}</h2>
-        <div className="why">
-          {advantages.map((a) => (
-            <div key={a.t} className="why-item"><h3>{t(a.t)}</h3><p>{t(a.d)}</p></div>
-          ))}
-        </div>
-      </section>
+      <ShopperWhy />
     </>
   )
 }
