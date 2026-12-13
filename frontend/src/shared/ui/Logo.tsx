@@ -1,4 +1,4 @@
-/** Логотип магазина. Размер задаётся высотой через CSS, ширина подстраивается. */
+/** Логотип магазина. Картинка зависит от темы (см. theme.css), размер задаётся высотой. */
 export function Logo({ className }: { className?: string }) {
-  return <img className={className ? `brand-logo ${className}` : 'brand-logo'} src="/img/logo.png" alt="WeakStore" width={480} height={293} />
+  return <span className={className ? `brand-logo ${className}` : 'brand-logo'} role="img" aria-label="WeakStore" />
 }

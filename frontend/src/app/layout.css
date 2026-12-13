@@ -10,7 +10,7 @@
 .mobile-menu { border-top: 1px solid var(--border); background: var(--bg); }
 .mobile-menu .container { display: flex; flex-direction: column; }
 .mobile-menu a { min-height: 52px; display: flex; align-items: center; font-size: 18px; font-weight: 600; border-bottom: 1px solid var(--border); }
-.brand-logo.logo-lg { height: 132px; align-self: flex-start; padding: 8px 14px; border-radius: 16px; }
+.brand-logo.logo-lg { height: 132px; align-self: flex-start; }
 .ftr { border-top: 1px solid var(--border); background: var(--surface); margin-top: 104px; padding-top: 64px; }
 .ftr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 40px 24px; }
 .ftr-grid > div { display: flex; flex-direction: column; gap: 4px; }
@@ -28,7 +28,7 @@
 .hdr-actions { min-width: 0; }
 @media (max-width: 640px) {
   .hdr-in { height: auto; min-height: var(--header-h); gap: 8px; padding-block: 6px; flex-wrap: wrap; }
-  .hdr .brand-logo { height: 46px; padding: 2px 4px; }
+  .hdr .brand-logo { height: 46px; }
   .hdr-actions { gap: 0; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 auto; }
   .ib { min-width: 40px; min-height: 44px; padding: 0 8px; font-size: 15px; }
   .lang-btn { padding: 0 10px; min-height: 36px; }

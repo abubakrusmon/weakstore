@@ -29,7 +29,7 @@ input, select, textarea { font: inherit; color: inherit; } input::placeholder { 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .container { max-width: var(--page-max); margin: 0 auto; padding-inline: var(--page-pad); }
 .logo { display: inline-flex; flex: none; }
-/* логотип белый с синим, поэтому на светлой теме под ним чёрная плашка */
-.brand-logo { display: block; flex: none; width: auto; height: 56px; padding: 3px 6px; border-radius: 10px; background: #000; }
-[data-theme='dark'] .brand-logo { background: transparent; }
+/* на светлой теме белые части логотипа заменены на графитовые */
+.brand-logo { display: block; flex: none; height: 56px; aspect-ratio: 480 / 293; background: url('/img/logo-light.png') center / contain no-repeat; }
+[data-theme='dark'] .brand-logo { background-image: url('/img/logo.png'); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
