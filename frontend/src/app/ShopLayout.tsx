@@ -13,6 +13,7 @@ import { TabBar } from './TabBar'
 import { usePhone } from '@/shared/lib/usePhone'
 import { useTheme } from '@/shared/lib/theme'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
+import { Logo } from '@/shared/ui/Logo'
 import { Icon } from '@/features/admin/icons'
 import './layout.css'
 
@@ -49,7 +50,7 @@ export function ShopLayout() {
     <div className={phone ? (user ? 'shop-phone' : 'shop-phone guest') : undefined}>
       <header className="hdr">
         <div className="container hdr-in">
-          <Link to="/" className="logo" aria-label={t('WeakStore, на главную')}>WeakStore</Link>
+          <Link to="/" className="logo" aria-label={t('WeakStore, на главную')}><Logo /></Link>
           <nav className="nav" aria-label={t('Основная навигация')}>
             {shopNav.map((n) => <Link key={n.label} to={n.to} className={isActive(n.to, loc.pathname, loc.search) ? 'active' : undefined} aria-current={isActive(n.to, loc.pathname, loc.search) ? 'page' : undefined}>{t(n.label)}</Link>)}
           </nav>
@@ -101,7 +102,7 @@ function Footer({ shopNav }: { shopNav: typeof nav }) {
     <footer className="ftr">
       <div className="container ftr-grid">
         <div>
-          <span className="logo logo-lg">WeakStore</span>
+          <Logo className="logo-lg" />
           <p className="slogan">{t('Твой стиль.')}<br />{t('Твои правила.')}</p>
         </div>
         <div>

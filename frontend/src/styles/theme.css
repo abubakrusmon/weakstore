@@ -28,5 +28,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 input, select, textarea { font: inherit; color: inherit; } input::placeholder { color: var(--muted); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .container { max-width: var(--page-max); margin: 0 auto; padding-inline: var(--page-pad); }
-.logo { font-family: var(--font-logo); font-weight: 900; font-size: 38px; line-height: 1; letter-spacing: -0.2px; }
+.logo { display: inline-flex; flex: none; }
+/* логотип белый с синим, поэтому на светлой теме под ним чёрная плашка */
+.brand-logo { display: block; flex: none; width: auto; height: 56px; padding: 3px 6px; border-radius: 10px; background: #000; }
+[data-theme='dark'] .brand-logo { background: transparent; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

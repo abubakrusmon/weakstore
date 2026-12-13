@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { Icon } from '@/features/admin/icons'
 import { LangMenu } from '@/app/LangMenu'
 import { useTheme } from '@/shared/lib/theme'
+import { Logo } from '@/shared/ui/Logo'
 import { courierApi, stateLabel } from './courierApi'
 import { resetNet, useNet } from './net'
 import './courier.css'
@@ -62,7 +63,7 @@ export function CourierLayout() {
     <div className="cr">
       <header className="cr-top">
         <div>
-          <strong className="cr-brand">WeakStore</strong>
+          <Logo className="cr-brand" />
           <span className="cr-who">{user?.name}</span>
         </div>
         <div className="cr-top-side">

@@ -5,6 +5,7 @@ import { LangMenu } from '@/app/LangMenu'
 import { useI18n } from '@/shared/i18n/I18n'
 import { Icon } from './icons'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
+import { Logo } from '@/shared/ui/Logo'
 import './admin.css'
 import '@/shared/ui/panel.css'
 import { useSegments } from '@/shared/lib/motion'
@@ -76,7 +77,7 @@ export function AdminLayout() {
     <div className="adm" ref={rootRef}>
       <div className={'adm-shade' + (open ? ' open' : '')} aria-hidden="true" onClick={() => setOpen(false)} />
       <aside className={'adm-side' + (open ? ' open' : '')} aria-label={t('Меню панели')}>
-        <Link to="/admin" className="adm-logo">WeakStore<small>{t(isSuper ? 'Супер-админ' : 'Админ')}</small></Link>
+        <Link to="/admin" className="adm-logo"><Logo /><small>{t(isSuper ? 'Супер-админ' : 'Админ')}</small></Link>
         <nav className={'adm-nav' + (pill ? ' has-pill' : '')} ref={navRef}>
           {pill && <span className="adm-pill" aria-hidden="true" style={{ height: pill.h, transform: `translateY(${pill.y}px)` }} />}
           {items.filter((i) => !i.perm || [i.perm].flat().some((p) => can(p))).map(link)}
