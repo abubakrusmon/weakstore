@@ -6,6 +6,7 @@ import { stockImage } from '@/shared/lib/stockImage'
 import { useI18n } from '@/shared/i18n/I18n'
 import { useAuth } from '@/features/auth/AuthContext'
 import { VideoShowcase } from './VideoShowcase'
+import { Showcase } from '@/features/shopper/Showcase'
 import { Icon } from '@/features/admin/icons'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import './home.css'
@@ -352,6 +353,8 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      <Showcase />
 
       <FreeDelivery />
 

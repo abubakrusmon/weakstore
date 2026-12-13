@@ -14,6 +14,7 @@ import { defaultVariant, matchVariant, optionLabel, selectOption, valueInStock, 
 import { Skeleton } from '@/shared/ui/Skeleton'
 import './product.css'
 import { useI18n } from '@/shared/i18n/I18n'
+import { ProductActions } from '@/features/shopper/ProductActions'
 
 export function ProductPage() {
   const { t } = useI18n()
@@ -133,6 +134,8 @@ export function ProductPage() {
               {add.isError && <p className="pp-err" role="alert">{add.error instanceof ApiError ? add.error.message : t('Не удалось добавить в корзину')}</p>}
             </>
           ) : <p className="pp-stock no">{t('Такой комбинации нет. Выберите другие опции.')}</p>}
+
+          <ProductActions id={product.id} slug={product.slug} name={product.name} className="pa-page" />
 
           <ul className="pp-facts">
             {warranty && <li>{t('Гарантия:')} <b>{warranty}</b></li>}

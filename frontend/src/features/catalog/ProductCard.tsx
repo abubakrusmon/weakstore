@@ -8,6 +8,7 @@ import type { ProductListItem } from './catalogApi'
 import { Icon } from '@/features/admin/icons'
 import './catalog.css'
 import { useI18n } from '@/shared/i18n/I18n'
+import { ProductActions } from '@/features/shopper/ProductActions'
 
 export function ProductCard({ p }: { p: ProductListItem }) {
   const { t } = useI18n()
@@ -42,6 +43,7 @@ export function ProductCard({ p }: { p: ProductListItem }) {
         </div>
         {!p.inStock && <span className="pc-out">{t('Нет в наличии')}</span>}
       </Link>
+      <ProductActions id={p.id} slug={p.slug} name={p.name} className="pa-card" />
       {p.inStock && (
         <button type="button" aria-label={t('В корзину: {n}', { n: p.name })} className={`pc-add${st === 'done' ? ' ok' : ''}`} onClick={add} disabled={st === 'busy'}>
           {st === 'busy' ? t('Добавляем…') : st === 'done' ? <><Icon name="check" size={16} /> {t('В корзине')}</> : st === 'err' ? t('Не удалось, ещё раз') : t('В корзину')}

@@ -11,6 +11,9 @@ import './account.css'
 
 const rows = [
   { to: '/account', title: 'Мои заказы', hint: 'Прежние и текущие' },
+  { to: '/favorites', title: 'Избранное', hint: 'Отложенные товары' },
+  { to: '/compare', title: 'Сравнение', hint: 'Модели рядом' },
+  { to: '/account/reviews', title: 'Мои отзывы', hint: 'Оценки купленных товаров' },
   { to: '/account/addresses', title: 'Адреса', hint: 'Куда доставлять' },
   { to: '/account/bonuses', title: 'Бонусы', hint: 'Баланс и история' },
   { to: '/account/profile', title: 'Настройки', hint: 'Имя, e-mail, пароль, защита входа' },

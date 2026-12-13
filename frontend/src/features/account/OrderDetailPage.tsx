@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/Button'
 import { dateTime, money } from '@/shared/lib/format'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useI18n } from '@/shared/i18n/I18n'
+import { OrderExtras } from '@/features/shopper/OrderExtras'
 
 export function OrderDetailPage() {
   const { t } = useI18n()
@@ -84,6 +85,8 @@ export function OrderDetailPage() {
           )}
         </section>
       )}
+
+      <OrderExtras key={o.id} order={o} />
 
       {o.history && o.history.length > 0 && (
         <section aria-label={t('История статусов')}>

@@ -6,6 +6,7 @@ const tabs = [
   { to: '/account', label: 'Заказы', end: true },
   { to: '/account/addresses', label: 'Адреса', end: false },
   { to: '/account/bonuses', label: 'Бонусы', end: false },
+  { to: '/account/reviews', label: 'Отзывы', end: false },
   { to: '/account/profile', label: 'Профиль', end: false },
 ]
 

@@ -19,6 +19,9 @@ import { ConfirmEmailPage } from '@/features/auth/ConfirmEmailPage'
 import { CartPage } from '@/features/cart/CartPage'
 import { CheckoutPage } from '@/features/cart/CheckoutPage'
 import { OrderDonePage } from '@/features/cart/OrderDonePage'
+import { FavoritesPage } from '@/features/shopper/FavoritesPage'
+import { ComparePage } from '@/features/shopper/ComparePage'
+import { MyReviewsPage } from '@/features/shopper/MyReviewsPage'
 import { AboutPage, DeliveryPage, WarrantyPage } from '@/features/info/InfoPages'
 import { TwoFactorSetupPage } from '@/features/auth/TwoFactorSetupPage'
 import { AccountLayout } from '@/features/account/AccountLayout'
@@ -180,10 +183,13 @@ export const routes: RouteObject[] = [
                   { path: 'orders/:id', element: <OrderDetailPage /> },
                   { path: 'addresses', element: <AddressesPage /> },
                   { path: 'bonuses', element: <BonusesPage /> },
+                  { path: 'reviews', element: <MyReviewsPage /> },
                   { path: 'profile', element: <ProfilePage /> },
                 ],
               },
               { path: 'checkout', element: <CheckoutPage /> },
+              { path: 'favorites', element: <FavoritesPage /> },
+              { path: 'compare', element: <ComparePage /> },
               { path: 'order/:id/done', element: <OrderDonePage /> },
             ],
           },

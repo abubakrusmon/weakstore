@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en, tg } from './dict'
 import { enPanels, tgPanels } from './dict.panels'
 import { enUi, tgUi } from './dict.ui'
+import { enMore, tgMore } from './dict.more'
 import { courierStatusLabel, ORDER_STATUSES, productStatusLabel, promoTypeLabel, transportLabel } from '@/features/admin/adminApi'
 import { methodLabel, payStatusLabel, statusLabel } from '@/features/cart/cartApi'
 
@@ -25,7 +26,7 @@ const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join()
 describe('переводы', () => {
   it('у каждого текста в t() есть английский и таджикский вариант', () => {
     expect(keys.length).toBeGreaterThan(300)
-    const all = { en: { ...en, ...enPanels, ...enUi }, tg: { ...tg, ...tgPanels, ...tgUi } }
+    const all = { en: { ...en, ...enPanels, ...enUi, ...enMore }, tg: { ...tg, ...tgPanels, ...tgUi, ...tgMore } }
     expect(keys.filter((k) => !(k in all.en))).toEqual([])
     expect(keys.filter((k) => !(k in all.tg))).toEqual([])
     expect(labels.filter((k) => !(k in all.en) || !(k in all.tg))).toEqual([])

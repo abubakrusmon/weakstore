@@ -7,6 +7,7 @@ import { Input } from '@/shared/ui/Input'
 import { PushButton } from '@/shared/ui/PushButton'
 import { accountApi } from './accountApi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { ProfileExtras } from '@/features/shopper/ProfileExtras'
 
 export function ProfilePage() {
   const { t } = useI18n()
@@ -63,6 +64,8 @@ export function ProfilePage() {
         <p className="co-note">{t('Двухфакторная проверка')}: {user?.twoFactorEnabled ? t('включена') : t('выключена')}.</p>
         {!user?.twoFactorEnabled && <Link to="/2fa/setup" className="btn btn-secondary">{t('Включить двухфакторную проверку')}</Link>}
       </section>
+
+      <ProfileExtras />
     </div>
   )
 }

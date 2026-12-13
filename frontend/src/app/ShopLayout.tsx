@@ -10,6 +10,8 @@ import { LangMenu } from './LangMenu'
 import { ProfileMenu } from './ProfileMenu'
 import { HeaderSearch } from './HeaderSearch'
 import { TabBar } from './TabBar'
+import { useCompare } from '@/features/shopper/compareStore'
+import '@/features/shopper/shopper.css'
 import { usePhone } from '@/shared/lib/usePhone'
 import { useTheme } from '@/shared/lib/theme'
 import { MaintenanceGate } from '@/shared/ui/Maintenance'
@@ -42,6 +44,7 @@ export function ShopLayout() {
   const { t, lang, setLang } = useI18n()
   const count = cartCount(useCart().cart)
   const phone = usePhone()
+  const compared = useCompare().list.length
   useEffect(() => { setMenu(false); setSearch(false) }, [loc.pathname, loc.search])
 
   const shopNav = user ? nav : nav.filter((n) => n.to === '/' || n.to === '/about')
@@ -89,6 +92,7 @@ export function ShopLayout() {
       </header>
       <main><MaintenanceGate off={/^\/(login|forgot-password|reset-password)/.test(loc.pathname)}><Outlet /></MaintenanceGate></main>
       <Footer shopNav={shopNav} />
+      {user?.type === 'Customer' && compared > 0 && loc.pathname !== '/compare' && <Link to="/compare" className="cmp-bar">{t('Сравнить ({n})', { n: compared })}</Link>}
       {phone && user && <TabBar count={count} />}
     </div>
   )

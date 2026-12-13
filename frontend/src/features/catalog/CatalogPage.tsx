@@ -55,7 +55,7 @@ export function CatalogPage() {
   const filters = (
     <form className="filters" onSubmit={applyPrice} aria-label={t('Фильтры')}>
       <fieldset>
-        <legend>{t('Цена, ₽')}</legend>
+        <legend>{t('Цена, сомони')}</legend>
         <div className="price-row">
           <label><span className="sr">{t('Цена от')}</span><input inputMode="numeric" placeholder={t('от')} value={min} onChange={(e) => setMin(e.target.value)} /></label>
           <label><span className="sr">{t('Цена до')}</span><input inputMode="numeric" placeholder={t('до')} value={max} onChange={(e) => setMax(e.target.value)} /></label>
@@ -114,7 +114,7 @@ export function CatalogPage() {
           {items.length > 0 && (
             <div className="feed-end" ref={end}>
               {hasNextPage
-                ? <button type="button" className="btn btn-secondary" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{isFetchingNextPage ? 'Загружаем…' : t('Показать ещё')}</button>
+                ? <button type="button" className="btn btn-secondary" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{isFetchingNextPage ? t('Загружаем…') : t('Показать ещё')}</button>
                 : <span>{t('Это все товары')}</span>}
             </div>
           )}

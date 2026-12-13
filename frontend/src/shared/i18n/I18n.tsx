@@ -2,9 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { en, LANGS, tg, type Lang } from './dict'
 import { enPanels, tgPanels } from './dict.panels'
 import { enUi, tgUi } from './dict.ui'
+import { enMore, tgMore } from './dict.more'
 
 const KEY = 'wk_lang'
-const tables: Record<Lang, Record<string, string>> = { ru: {}, en: { ...en, ...enPanels, ...enUi }, tg: { ...tg, ...tgPanels, ...tgUi } }
+const tables: Record<Lang, Record<string, string>> = { ru: {}, en: { ...en, ...enPanels, ...enUi, ...enMore }, tg: { ...tg, ...tgPanels, ...tgUi, ...tgMore } }
 
 export type Translate = (ru: string, vars?: Record<string, string | number>) => string
 
