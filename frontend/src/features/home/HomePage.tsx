@@ -283,12 +283,24 @@ function GuestHome() {
 
       <FreeDelivery />
 
-      <section className="container sect" aria-labelledby="h-faq">
-        <h2 id="h-faq" data-rv>{t('Частые вопросы')}</h2>
-        <div className="faq">
-          {faq.map((f) => <details key={f.q} data-rv><summary>{t(f.q)}</summary><p>{t(f.a)}</p></details>)}
+      <section className="container sect faq-wrap" aria-labelledby="h-faq">
+        <div className="faq-side">
+          <h2 id="h-faq" data-rv>{t('Частые вопросы')}</h2>
+          <div className="faq-card" data-rv>
+            <span className="faq-q" aria-hidden="true">?</span>
+            {[['/delivery', 'truck', 'Доставка и оплата'], ['/warranty', 'shield', 'Гарантия и возврат'], ['/about', 'store', 'О нас']].map(([to, icon, label]) => (
+              <Link key={to} to={to}><Icon name={icon} size={22} /><span>{t(label)}</span><i aria-hidden="true">→</i></Link>
+            ))}
+          </div>
         </div>
-        <p className="muted faq-more"><Link to="/delivery">{t('Доставка и оплата')}</Link> · <Link to="/warranty">{t('Гарантия и возврат')}</Link> · <Link to="/about">{t('О нас')}</Link></p>
+        <div className="faq">
+          {faq.map((f, i) => (
+            <details key={f.q} data-rv>
+              <summary><span className="faq-n" aria-hidden="true">{`0${i + 1}`}</span><span className="faq-title">{t(f.q)}</span><span className="faq-plus" aria-hidden="true" /></summary>
+              <p>{t(f.a)}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
       <section className="container sect" aria-label={t('Присоединяйтесь')}>

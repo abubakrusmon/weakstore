@@ -79,14 +79,36 @@
 @keyframes marquee-l { to { transform: translateX(-50%); } }
 @keyframes marquee-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none !important; } .marquee { overflow-x: auto; } }
-.faq { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
-.faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 0 20px; }
-.faq summary { cursor: pointer; padding: 18px 0; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+/* частые вопросы: слева заголовок и ссылки, справа пронумерованный список */
+.faq-wrap { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px 48px; align-items: start; }
+.faq-side { position: sticky; top: calc(var(--header-h) + 24px); display: flex; flex-direction: column; gap: 24px; }
+.faq-side h2 { margin: 0; }
+.faq-card { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; gap: 10px; padding: 150px 16px 16px; border-radius: 28px; color: #fff; background: linear-gradient(145deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid) 55%, #000)); }
+.faq-q { position: absolute; z-index: -1; top: -34px; right: 6px; font-family: var(--font-logo); font-style: italic; font-weight: 900; font-size: 250px; line-height: 1; color: rgba(255,255,255,.2); transform: rotate(10deg); animation: faq-q 6s ease-in-out infinite; }
+@keyframes faq-q { 50% { transform: rotate(-4deg) translateY(10px); } }
+.faq-card a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 16px; color: #fff; font-weight: 700; background: rgba(255,255,255,.14); transition: background-color .2s, color .2s; }
+.faq-card a:hover { background: #fff; color: #0052d6; }
+.faq-card a span { flex: 1; } .faq-card a i { font-style: normal; transition: translate .25s var(--ease-spring); }
+.faq-card a:hover i { translate: 5px 0; }
+.faq { display: flex; flex-direction: column; gap: 12px; interpolate-size: allow-keywords; }
+.faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 0 20px; box-shadow: var(--shadow-1); transition: border-color .25s, box-shadow .25s; }
+.faq details:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.faq details[open] { border-color: var(--accent); box-shadow: var(--shadow-3); }
+.faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .35s var(--ease-out), content-visibility .35s allow-discrete; }
+.faq details[open]::details-content { block-size: auto; }
+.faq summary { cursor: pointer; padding: 18px 0; min-height: 76px; font-weight: 700; font-size: 18px; list-style: none; display: flex; align-items: center; gap: 16px; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: '+'; font-size: 24px; line-height: 1; color: var(--accent-soft); transition: transform .2s; }
-.faq details[open] summary::after { transform: rotate(45deg); }
-.faq details p { margin: 0 0 18px; color: var(--text-2); line-height: 1.5; }
-.faq-more { margin-top: 18px; } .faq-more a { text-decoration: underline; }
+.faq-n { flex: none; min-width: 36px; font-family: var(--font-logo); font-style: italic; font-weight: 900; font-size: 30px; line-height: 1; color: color-mix(in srgb, var(--accent) 45%, var(--border)); transition: color .25s; }
+.faq details:hover .faq-n, .faq details[open] .faq-n { color: var(--accent); }
+.faq-title { flex: 1; min-width: 0; }
+.faq-plus { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; color: var(--accent-soft); background: var(--accent-pale); transition: rotate .35s var(--ease-spring), background-color .25s, color .25s; }
+.faq-plus::before, .faq-plus::after { content: ''; position: absolute; left: 12px; right: 12px; top: 19px; height: 2px; border-radius: 2px; background: currentColor; }
+.faq-plus::after { rotate: 90deg; }
+.faq details[open] .faq-plus { rotate: 135deg; color: #fff; background: var(--accent-solid); }
+.faq details p { margin: 0; padding: 0 0 20px 52px; color: var(--text-2); line-height: 1.55; }
+@media (max-width: 860px) { .faq-wrap { grid-template-columns: minmax(0, 1fr); } .faq-side { position: static; } .faq-card { padding-top: 90px; } .faq-q { font-size: 170px; top: -26px; } }
+@media (max-width: 560px) { .faq details { padding: 0 14px; } .faq summary { gap: 12px; font-size: 16px; } .faq-n { min-width: 28px; font-size: 24px; } .faq details p { padding-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .faq-q { animation: none; } .faq details::details-content, .faq-plus, .faq-card a i { transition: none; } }
 
 /* Цветные плитки */
 .bento { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(250px, auto)); gap: 16px; margin-top: 24px; }
