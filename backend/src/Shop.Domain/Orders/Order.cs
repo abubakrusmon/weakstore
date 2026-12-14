@@ -194,6 +194,27 @@ public class Order : Entity
             AddHistory(Status, changedBy, comment ?? "Переназначен другому курьеру");
     }
 
+    /// <summary>Правка получателя и адреса оператором. После передачи курьеру изменить нельзя.</summary>
+    public void EditContact(string contactName, string contactPhone, string? addressText, string? comment)
+    {
+        if (IsFinal || Status is OrderStatus.PickedUp or OrderStatus.OnTheWay)
+            throw new DomainException("Заказ уже у курьера или закрыт: изменить его нельзя.");
+        if (string.IsNullOrWhiteSpace(contactName)) throw new DomainException("Укажите имя получателя.");
+        if (DeliveryType == DeliveryType.Courier && string.IsNullOrWhiteSpace(addressText))
+            throw new DomainException("Для доставки курьером нужен адрес.");
+
+        ContactName = contactName.Trim();
+        ContactPhone = contactPhone;
+        if (DeliveryType == DeliveryType.Courier && addressText!.Trim() != AddressText)
+        {
+            AddressText = addressText.Trim();
+            Lat = null; // старая точка на карте больше не соответствует адресу
+            Lng = null;
+        }
+        Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        Version++;
+    }
+
     public void SetRoutePosition(int? position) => RoutePosition = position;
 
     public void Accept()

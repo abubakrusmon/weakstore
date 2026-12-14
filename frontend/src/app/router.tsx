@@ -34,6 +34,7 @@ import { ProfileHubPage } from '@/features/account/ProfileHubPage'
 import { AdminLayout } from '@/features/admin/AdminLayout'
 import { DashboardPage } from '@/features/admin/DashboardPage'
 import { AdminOrdersPage } from '@/features/admin/AdminOrdersPage'
+import { NewOrderPage } from '@/features/admin/NewOrderPage'
 import { AdminOrderPage } from '@/features/admin/AdminOrderPage'
 import { CouriersPage } from '@/features/admin/CouriersPage'
 import { AdminProductsPage } from '@/features/admin/AdminProductsPage'
@@ -91,6 +92,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'orders', element: <AdminOrdersPage /> },
+              { path: 'orders/new', element: <NewOrderPage /> },
               { path: 'orders/:id', element: <AdminOrderPage /> },
               { path: 'couriers', element: <CouriersPage /> },
               { path: 'couriers/:id', element: <CourierCardPage /> },

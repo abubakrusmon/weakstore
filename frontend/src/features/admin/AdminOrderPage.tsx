@@ -11,6 +11,7 @@ import { dateTime, money } from '@/shared/lib/format'
 import { adminApi, courierStatusLabel, ORDER_STATUSES, tone, type AdminOrder } from './adminApi'
 import { useI18n } from '@/shared/i18n/I18n'
 import { OrderSerials } from './OrderSerials'
+import { OrderContactForm } from './OrderContactForm'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function AdminOrderPage() {
@@ -55,6 +56,8 @@ export function AdminOrderPage() {
             {o.comment && <div><dt>{t('Комментарий')}</dt><dd>{o.comment}</dd></div>}
             <div><dt>{t('Оплата')}</dt><dd>{t(methodLabel(o.paymentMethod))} — {t(payStatusLabel(o.paymentStatus))}</dd></div>
           </dl>
+          {can('orders.edit') && can('customers.view_personal_data') && !['PickedUp', 'OnTheWay', 'Delivered', 'PartiallyDelivered', 'Cancelled', 'Returned'].includes(o.status)
+            && <OrderContactForm order={o} onSaved={done} />}
         </section>
         <section className="adm-panel">
           <h2>{t('Состав')}</h2>

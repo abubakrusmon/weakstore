@@ -2,6 +2,7 @@ import { Select } from '@/shared/ui/Select'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth/AuthContext'
 import { messageOf } from '@/features/auth/errors'
 import { payStatusLabel, statusLabel } from '@/features/cart/cartApi'
 import { Button } from '@/shared/ui/Button'
@@ -13,6 +14,7 @@ import { Empty } from '@/shared/ui/Empty'
 
 export function AdminOrdersPage() {
   const { t } = useI18n()
+  const { can } = useAuth()
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
@@ -23,6 +25,7 @@ export function AdminOrdersPage() {
   return (
     <>
       <h1>{t('Заказы')}</h1>
+      {can('orders.edit') && <p><Link to="/admin/orders/new" className="acc-link">{t('+ Заказ по телефону')}</Link></p>}
       <form className="adm-filters" onSubmit={(e) => { e.preventDefault(); setTerm(search.trim()); setPage(1) }}>
         <Select aria-label={t('Статус')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
           <option value="">{t('Все статусы')}</option>

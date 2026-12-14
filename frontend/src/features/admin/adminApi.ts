@@ -3,6 +3,14 @@ import type { Order, Paged } from '@/features/cart/cartApi'
 
 export type AdminOrder = Order & { courierId: string | null }
 
+export interface OrderVariant { variantId: string; sku: string; name: string; price: number; available: number }
+export interface OrderZone { id: string; name: string; price: number; freeFrom: number | null; minOrderAmount: number }
+export interface NewOrder {
+  contactName: string; contactPhone: string; deliveryType: string; paymentMethod: string
+  addressText: string | null; zoneId: string | null; comment: string | null; items: { variantId: string; quantity: number }[]
+}
+export interface OrderContact { contactName: string; contactPhone: string; addressText: string | null; comment: string | null }
+
 export interface Courier {
   id: string; name: string; phone: string | null; email: string | null; isBlocked: boolean
   transport: 'OnFoot' | 'Bicycle' | 'Car'; status: 'OffShift' | 'Free' | 'Busy' | 'Break'; zoneIds: string[]; rating: number
@@ -86,6 +94,10 @@ export const adminApi = {
   orders: (f: { status?: string; search?: string; page?: number; pageSize?: number }) =>
     api<Paged<AdminOrder>>(`/admin/orders${q({ page: 1, pageSize: 20, ...f })}`),
   order: (id: string) => api<AdminOrder>(`/admin/orders/${id}`),
+  createOrder: (b: NewOrder) => api<AdminOrder>('/admin/orders', post(b)),
+  orderProducts: (search: string) => api<OrderVariant[]>(`/admin/order-products${q({ search })}`),
+  orderZones: () => api<OrderZone[]>('/admin/order-zones'),
+  editContact: (id: string, b: OrderContact) => api<AdminOrder>(`/admin/orders/${id}/contact`, { ...post(b), method: 'PUT' }),
   changeStatus: (id: string, status: string, comment: string | null) => api<AdminOrder>(`/admin/orders/${id}/status`, post({ status, comment, force: false })),
   assign: (id: string, courierId: string) => api<AdminOrder>(`/admin/orders/${id}/assign`, post({ courierId })),
   refund: (id: string, amount: number | null, reason: string) => api<AdminOrder>(`/admin/orders/${id}/refund`, post({ amount, reason })),

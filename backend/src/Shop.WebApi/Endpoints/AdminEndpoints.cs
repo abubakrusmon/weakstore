@@ -38,6 +38,7 @@ public static class AdminEndpoints
     public sealed record VariantBody(string Sku, string Name, decimal Price, decimal? OldPrice, int WeightGrams, int InitialQuantity, Dictionary<string, string>? Options);
     public sealed record OptionsBody(Dictionary<string, string> Options);
     public sealed record CompatibilityBody(IReadOnlyList<Guid> ModelIds);
+    public sealed record ContactBody(string ContactName, string ContactPhone, string? AddressText, string? Comment);
     public sealed record WarehouseBody(string Name, string? Address);
     public sealed record ReceiveBody(Guid VariantId, Guid WarehouseId, int Quantity, IReadOnlyList<string>? Serials, string? Reason);
     public sealed record WriteOffBody(Guid VariantId, Guid WarehouseId, int Quantity, IReadOnlyList<string>? Serials, string Reason);
@@ -56,6 +57,16 @@ public static class AdminEndpoints
             .RequirePermission(Permissions.Orders.View);
         g.MapGet("/orders/{id:guid}", (Guid id, IHandler<AdminGetOrderQuery, OrderDto> h, CancellationToken ct) => h.Run(new AdminGetOrderQuery(id), ct))
             .RequirePermission(Permissions.Orders.View);
+        g.MapPost("/orders", (AdminCreateOrderCommand b, IHandler<AdminCreateOrderCommand, OrderDto> h, CancellationToken ct) => h.Run(b, ct))
+            .RequirePermission(Permissions.Orders.Edit);
+        g.MapGet("/order-products", (string? search, IHandler<AdminFindOrderVariantsQuery, List<OrderVariantDto>> h, CancellationToken ct) =>
+                h.Run(new AdminFindOrderVariantsQuery(search), ct))
+            .RequirePermission(Permissions.Orders.Edit);
+        g.MapGet("/order-zones", (IHandler<AdminOrderZonesQuery, List<OrderZoneDto>> h, CancellationToken ct) => h.Run(new AdminOrderZonesQuery(), ct))
+            .RequirePermission(Permissions.Orders.Edit);
+        g.MapPut("/orders/{id:guid}/contact", (Guid id, ContactBody b, IHandler<AdminEditOrderCommand, OrderDto> h, CancellationToken ct) =>
+                h.Run(new AdminEditOrderCommand(id, b.ContactName, b.ContactPhone, b.AddressText, b.Comment), ct))
+            .RequirePermission(Permissions.Orders.Edit);
         g.MapPost("/orders/{id:guid}/status", (Guid id, StatusBody b, IHandler<AdminChangeStatusCommand, OrderDto> h, CancellationToken ct) =>
                 h.Run(new AdminChangeStatusCommand(id, b.Status, b.Comment, b.Force), ct))
             .RequirePermission(Permissions.Orders.Edit);
