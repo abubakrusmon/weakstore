@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { passwordGate, refreshSession, tokenStore } from '@/shared/api/client'
+import { passwordGate, refreshSession, refreshUnreachable, tokenStore } from '@/shared/api/client'
+import { forgetCourier, savedProfile, saveProfile } from '@/features/courier/cache'
 import type { AuthResponse, User } from '@/shared/api/types'
 import { authApi } from './authApi'
 import { unsubscribe } from '@/shared/lib/push'
@@ -35,12 +36,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [mustChangePassword, setMustChange] = useState(false)
 
   const clear = useCallback(() => {
+    forgetCourier()
     tokenStore.set(null); setUser(null); setPermissions([]); setMustChange(false); setStatus('guest')
   }, [])
 
   const load = useCallback(async () => {
     const me = await authApi.me()
     setUser(me.user); setPermissions(me.permissions); setMustChange(!!me.mustChangePassword); setStatus('authed')
+    if (me.user.type === 'Courier') saveProfile(me.user, me.permissions)
     return me.user
   }, [])
 
@@ -48,10 +51,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.onExpired(clear)
     passwordGate.onRequired(() => setMustChange(true))
     let alive = true
+    // Курьер без связи: открываем панель по сохранённому профилю. Как только связь вернётся, сервер проверит сессию.
+    const offlineOrGuest = () => {
+      const saved = refreshUnreachable() ? savedProfile() : null
+      if (saved) { setUser(saved.user); setPermissions(saved.permissions); setStatus('authed'); return }
+      if (!refreshUnreachable()) forgetCourier()
+      setStatus('guest')
+    }
     ;(async () => {
       try {
         if (await refreshSession()) await load()
-        else if (alive) setStatus('guest')
+        else if (alive) offlineOrGuest()
       } catch { if (alive) setStatus('guest') }
     })()
     return () => { alive = false }

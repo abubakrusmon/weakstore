@@ -54,7 +54,13 @@ export function CourierLayout() {
     link.rel = 'manifest'
     link.href = '/courier.webmanifest'
     document.head.appendChild(link)
-    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')?.catch(() => undefined)
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.register('/sw.js')?.catch(() => undefined)
+      // Отдаём уже загруженные файлы приложения: без них первый запуск без связи не откроется.
+      void navigator.serviceWorker.ready?.then((reg) => reg.active?.postMessage({
+        cache: [`${location.origin}/`, ...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/assets/'))],
+      }))
+    }
     return () => link.remove()
   }, [])
   const shift = useQuery({ queryKey: ['courier', 'shift'], queryFn: courierApi.shift, refetchInterval: 60_000 })

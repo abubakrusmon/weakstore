@@ -39,16 +39,21 @@ export const guestToken = {
   set: (t: string) => localStorage.setItem(guestKey, t),
 }
 
+/** Последнее обновление сессии не дошло до сервера (нет связи), а не было отклонено. */
+let unreachable = false
+export const refreshUnreachable = () => unreachable
+
 function refresh(): Promise<boolean> {
   // один общий запрос на всех, пока он идёт; после завершения слот освобождается
   refreshing ??= (async () => {
     try {
+      unreachable = false
       const r = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
-      if (!r.ok) return false
+      if (!r.ok) { unreachable = r.status >= 500; return false }
       const data = await r.json()
       accessToken = data.accessToken ?? null
       return !!accessToken
-    } catch { return false }
+    } catch { unreachable = true; return false }
   })().finally(() => { refreshing = null })
   return refreshing
 }

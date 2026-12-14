@@ -32,7 +32,7 @@ export function CourierOrderPage() {
   const [error, setError] = useState('')
   const [left, setLeft] = useState(false)
 
-  const q = useQuery({ queryKey: ['courier', 'order', id], queryFn: () => courierApi.order(id), refetchInterval: 20_000 })
+  const q = useQuery({ queryKey: ['courier', 'order', id], queryFn: () => courierApi.order(id), refetchInterval: 20_000, networkMode: 'always' })
   const done = (o: CourierOrder) => {
     setError(''); setPanel(null); setCode(''); setReason(''); setLeft(false)
     qc.setQueryData(['courier', 'order', id], o)

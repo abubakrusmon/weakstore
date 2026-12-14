@@ -38,6 +38,10 @@ export function optimistic(o: CourierOrder, status: StatusAction): CourierOrder 
   return o
 }
 
+/** Накладывает ещё не отправленные действия на заказ из копии, чтобы статус не откатывался назад. */
+export const pendingOn = (orderId: string, o: CourierOrder) =>
+  state.queue.filter((x) => x.orderId === orderId).reduce((acc, x) => optimistic(acc, x.status), o)
+
 let flushing = false
 /** Отправляет свои действия по порядку. Нет связи — останавливается; отказ сервера — убирает и показывает причину. */
 export async function flush(userId: string): Promise<number> {

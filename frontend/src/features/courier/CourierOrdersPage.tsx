@@ -42,7 +42,7 @@ export function CourierOrdersPage() {
   const { t } = useI18n()
   const [tab, setTab] = useState<Tab>('active')
   const shift = useQuery({ queryKey: ['courier', 'shift'], queryFn: courierApi.shift })
-  const list = useQuery({ queryKey: ['courier', 'orders', tab], queryFn: () => courierApi.orders(tab), refetchInterval: 20_000 })
+  const list = useQuery({ queryKey: ['courier', 'orders', tab], queryFn: () => courierApi.orders(tab), refetchInterval: 20_000, networkMode: 'always' })
   const off = shift.data?.status === 'OffShift'
 
   return (

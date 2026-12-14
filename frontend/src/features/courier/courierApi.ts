@@ -2,6 +2,8 @@ import { store } from '@/shared/config/store'
 import { apiUpload } from '@/shared/api/client'
 import { fill, translate, type Translate } from '@/shared/i18n/I18n'
 import { request, timeout, tracked } from './net'
+import { cached, remember } from './cache'
+import { pendingOn } from './offline'
 
 export type Transport = 'OnFoot' | 'Bicycle' | 'Car'
 export type CourierState = 'OffShift' | 'Free' | 'Busy' | 'Break'
@@ -99,8 +101,12 @@ export const courierApi = {
   end: () => request<Shift>('/courier/shift/end', post()),
   setBreak: (onBreak: boolean) => request<Shift>('/courier/shift/break', post({ onBreak })),
   location: (lat: number, lng: number, accuracy?: number) => request('/courier/location', post({ lat, lng, accuracy })),
-  orders: (tab: Tab) => request<CourierOrder[]>(`/courier/orders?tab=${tab}`),
-  order: (id: string) => request<CourierOrder>(`/courier/orders/${id}`),
+  orders: (tab: Tab) => cached(`list:${tab}`, async () => {
+    const list = await request<CourierOrder[]>(`/courier/orders?tab=${tab}`)
+    remember(list)
+    return list
+  }),
+  order: async (id: string) => pendingOn(id, await cached(`order:${id}`, () => request<CourierOrder>(`/courier/orders/${id}`))),
   accept: (id: string) => request<CourierOrder>(`/courier/orders/${id}/accept`, post()),
   status: (id: string, status: StatusAction, extra: StatusExtra = {}) =>
     request<CourierOrder>(`/courier/orders/${id}/status`, post({ status, ...extra })),
