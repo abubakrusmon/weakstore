@@ -17,7 +17,8 @@ public static partial class StoreExtraEndpoints
     public sealed record RateBody(int Score, string? Comment);
     public sealed record ReadBody(IReadOnlyList<Guid>? Ids);
     public sealed record SettingsBody(bool MarketingConsent);
-    public sealed record StoreInfoDto(string CompanyName, string Phone, string Email, string Currency);
+    public sealed record StoreInfoDto(string CompanyName, string Phone, string Email, string Currency,
+        string City, string Address, string WorkingHours, double UtcOffsetHours);
 
     [System.Text.RegularExpressions.GeneratedRegex("^[0-9a-f]{32}\\.(jpg|png|webp)$")]
     private static partial System.Text.RegularExpressions.Regex ImageName();
@@ -29,8 +30,11 @@ public static partial class StoreExtraEndpoints
         g.MapGet("/info", async (IAppDbContext db, CancellationToken ct) =>
         {
             var values = await db.Settings.AsNoTracking().Where(s => s.Key.StartsWith("store.")).ToDictionaryAsync(s => s.Key, s => s.Value, ct);
-            return Results.Ok(new StoreInfoDto(values.GetValueOrDefault(SettingKeys.CompanyName) ?? "WeakStore",
-                values.GetValueOrDefault(SettingKeys.ContactPhone) ?? "", values.GetValueOrDefault(SettingKeys.ContactEmail) ?? "", Money.Currency));
+            string Value(string key, string fallback = "") => values.GetValueOrDefault(key) is { Length: > 0 } v ? v : fallback;
+            return Results.Ok(new StoreInfoDto(Value(SettingKeys.CompanyName, SettingKeys.DefaultCompanyName),
+                Value(SettingKeys.ContactPhone), Value(SettingKeys.ContactEmail), Money.Currency,
+                Value(SettingKeys.City, SettingKeys.DefaultCity), Value(SettingKeys.PickupAddress), Value(SettingKeys.WorkingHours),
+                StoreTime.Offset.TotalHours));
         });
 
         g.MapGet("/products/{slug}/reviews", (string slug, int? page, int? pageSize, IHandler<ListProductReviewsQuery, ProductReviewsDto> h, CancellationToken ct) =>

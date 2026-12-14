@@ -8,6 +8,7 @@ import { MaintenanceGate } from '@/shared/ui/Maintenance'
 import { Logo } from '@/shared/ui/Logo'
 import './admin.css'
 import '@/shared/ui/panel.css'
+import { useStore } from '@/shared/config/useStore'
 import { useSegments } from '@/shared/lib/motion'
 
 const items = [
@@ -43,7 +44,8 @@ export function AdminLayout() {
   const { user, can, logout } = useAuth()
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
-  useEffect(() => { document.title = 'WeakStore — панель управления' }, [])
+  const { name } = useStore()
+  useEffect(() => { document.title = `${name} — панель управления` }, [name])
   const isSuper = user?.type === 'SuperAdmin'
   const { pathname } = useLocation()
   const navRef = useRef<HTMLElement>(null)

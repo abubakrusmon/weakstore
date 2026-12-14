@@ -141,6 +141,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"])
     .AddCheck<MigrationsHealthCheck>("migrations", tags: ["ready"]);
 
+Shop.Application.Common.StoreTime.Configure(builder.Configuration.GetValue("Store:UtcOffsetHours", 5.0));
+
 var app = builder.Build();
 
 // ---------- Конвейер запросов ----------

@@ -139,7 +139,20 @@ const home: Row[] = [
   ['Оплата онлайн или курьеру', 'Pay online or to the courier', 'Пардохт онлайн ё ба хаткашон'],
 ]
 
-const rows: Row[] = [...shopper, ...admin, ...courier, ...cart, ...home]
+const config: Row[] = [
+  ['Курьером по городу {city}', 'Courier delivery across {city}', 'Бо хаткашон дар шаҳри {city}'],
+  ['Вход с часа ({city})', 'Sign-in from hour ({city})', 'Ворид аз соати ({city})'],
+  ['Вход до часа ({city})', 'Sign-in until hour ({city})', 'Ворид то соати ({city})'],
+  ['Время местное ({city}).', 'Local time ({city}).', 'Вақти маҳаллӣ ({city}).'],
+  ['Курьер', 'Courier', 'Хаткашон'],
+  ['Наверх', 'Back to top', 'Ба боло'],
+  ['© {name} — телефоны и аксессуары', '© {name} — phones and accessories', '© {name} — телефонҳо ва лавозимот'],
+  ['Заберите заказ в магазине: {address}. Мы позвоним, когда он будет готов.', 'Pick up your order at the store: {address}. We will call when it is ready.', 'Фармоишро аз мағоза гиред: {address}. Ҳангоми омода шуданаш занг мезанем.'],
+  ['Заберите заказ в магазине. Мы позвоним, когда он будет готов.', 'Pick up your order at the store. We will call when it is ready.', 'Фармоишро аз мағоза гиред. Ҳангоми омода шуданаш занг мезанем.'],
+  ['Один бонус равен одному сомони.', 'One bonus equals one somoni.', 'Як бонус ба як сомонӣ баробар аст.'],
+]
+
+const rows: Row[] = [...shopper, ...admin, ...courier, ...cart, ...home, ...config]
 
 export const enMore: Record<string, string> = Object.fromEntries(rows.map(([ru, en]) => [ru, en]))
 export const tgMore: Record<string, string> = Object.fromEntries(rows.map(([ru, , tg]) => [ru, tg]))

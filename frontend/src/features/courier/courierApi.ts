@@ -1,3 +1,4 @@
+import { store } from '@/shared/config/store'
 import { apiUpload } from '@/shared/api/client'
 import { fill, translate, type Translate } from '@/shared/i18n/I18n'
 import { request, timeout, tracked } from './net'
@@ -154,10 +155,12 @@ export function durationLabel(min: number, t: Translate = fill): string {
   return m ? t('{h} ч {m} мин', { h, m }) : t('{h} ч', { h })
 }
 
-/** Дата YYYY-MM-DD по времени Душанбе (UTC+5). */
+/** Момент, сдвинутый в местное время магазина: дальше читаем его как UTC, независимо от настроек телефона. */
+const local = (ms: number) => new Date(ms + store.utcOffsetHours * 3600_000).toISOString()
+
+/** Дата YYYY-MM-DD по местному времени магазина. */
 export function dushanbeDate(offsetDays = 0, now = new Date()): string {
-  const d = new Date(now.getTime() + 5 * 3600_000 + offsetDays * 86400_000)
-  return d.toISOString().slice(0, 10)
+  return local(now.getTime() + offsetDays * 86400_000).slice(0, 10)
 }
 
 type Point = { lat: number | null; lng: number | null; addressText: string | null }
@@ -165,7 +168,7 @@ type Point = { lat: number | null; lng: number | null; addressText: string | nul
 export const mapsLink = (o: Point) =>
   o.lat != null && o.lng != null
     ? `https://yandex.com/maps/?rtext=~${o.lat},${o.lng}&rtt=auto`
-    : o.addressText ? `https://yandex.com/maps/?text=${encodeURIComponent('Душанбе ' + o.addressText)}` : null
+    : o.addressText ? `https://yandex.com/maps/?text=${encodeURIComponent(`${store.city} ${o.addressText}`)}` : null
 
 /** Весь маршрут по точкам с координатами, от текущего места курьера. */
 export function routeLink(stops: Point[]): string | null {
@@ -173,6 +176,5 @@ export function routeLink(stops: Point[]): string | null {
   return points.length ? `https://yandex.com/maps/?rtext=~${points.join('~')}&rtt=auto` : stops.length ? mapsLink(stops[0]) : null
 }
 
-/** Время ЧЧ:ММ по Душанбе, независимо от настроек телефона. */
-export const dushanbeTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dushanbe' })
+/** Время ЧЧ:ММ по местному времени магазина. */
+export const dushanbeTime = (iso: string) => local(Date.parse(iso)).slice(11, 16)

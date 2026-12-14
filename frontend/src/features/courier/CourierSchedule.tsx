@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { courierApi, dushanbeDate, hhmm } from './courierApi'
 import { LoadError, Loading } from './CourierUi'
 import { useI18n } from '@/shared/i18n/I18n'
+import { store } from '@/shared/config/store'
 
 const DAYS = 14
 
-// Дата и время графика уже местные (Душанбе), поэтому форматируем их без сдвига пояса.
+// Дата и время графика уже местные, поэтому форматируем их без сдвига пояса.
 const dayLabel = (date: string) =>
   new Date(date + 'T00:00:00Z').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
@@ -36,7 +37,7 @@ export function CourierSchedule() {
               )
             })}
           </dl>
-          <p className="cr-muted">{t('Время местное (Душанбе).')}</p>
+          <p className="cr-muted">{t('Время местное ({city}).', { city: store.city })}</p>
         </>
       )}
     </section>

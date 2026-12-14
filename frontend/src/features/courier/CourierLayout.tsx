@@ -12,6 +12,7 @@ import { resetNet, useNet } from './net'
 import './courier.css'
 import { useI18n } from '@/shared/i18n/I18n'
 import '@/shared/ui/panel.css'
+import { useStore } from '@/shared/config/useStore'
 import { OfflineBar } from './OfflineBar'
 
 const PING_MS = 45_000
@@ -61,7 +62,8 @@ export function CourierLayout() {
   useLocationPing(state !== 'OffShift', onDenied)
   const feed = useQuery({ queryKey: ['courier', 'notifications'], queryFn: courierApi.notifications, refetchInterval: 30_000 })
   const unread = feed.data?.unread ?? 0
-  useEffect(() => { document.title = t('WeakStore — курьер') }, [])
+  const { name } = useStore()
+  useEffect(() => { document.title = `${name} — ${t('Курьер')}` }, [name, t])
 
   const tab = (to: string, label: string, icon: string, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => 'cr-tab' + (isActive ? ' active' : '')}>

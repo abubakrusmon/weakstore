@@ -1,0 +1,40 @@
+/* Подвал: бренд, две колонки ссылок и карточка контактов; на телефоне всё компактно. */
+.ftr { position: relative; overflow: hidden; margin-top: 104px; padding-top: 56px; border-radius: 32px 32px 0 0; border-top: 1px solid var(--border);
+  background: radial-gradient(600px 260px at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--surface); }
+.ftr::before { content: ''; position: absolute; left: 10%; right: 10%; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+
+.ftr-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 32px; align-items: start; }
+.ftr-grid h2 { margin: 0 0 14px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+
+.ftr-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.ftr .brand-logo.logo-lg { height: 104px; }
+.slogan { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
+.slogan em { font-style: normal; color: var(--accent-soft); }
+
+.ftr-col { display: flex; flex-direction: column; align-items: flex-start; }
+.ftr-col a { display: inline-flex; align-items: center; min-height: 38px; color: var(--text-2); font-size: 15px; text-decoration: none; transition: color .2s, transform .25s var(--ease-out); }
+.ftr-col a:hover { color: var(--accent-soft); transform: translateX(6px); }
+
+.ftr-contacts { display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg); }
+.ftr-contacts h2 { margin-bottom: 8px; }
+.ftr-contacts > a, .ftr-contacts > span { display: flex; align-items: center; gap: 12px; min-height: 40px; color: var(--text-2); font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
+.ftr-contacts > a:hover { color: var(--accent-soft); }
+.ftr-contacts svg { flex: none; box-sizing: content-box; padding: 7px; border-radius: 10px; color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+.ftr .ftr-copy { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-block: 20px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 13px; }
+.ftr-copy button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-2); font-size: 13px; font-weight: 700; }
+.ftr-copy button:hover { color: var(--accent-soft); border-color: currentColor; }
+
+@media (max-width: 900px) { .ftr-grid { grid-template-columns: 1fr 1fr; } .ftr-brand, .ftr-contacts { grid-column: 1 / -1; } }
+@media (max-width: 600px) {
+  .ftr { margin-top: 56px; padding-top: 28px; border-radius: 24px 24px 0 0; }
+  .ftr-grid { gap: 24px 16px; }
+  .ftr-brand { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .ftr .brand-logo.logo-lg { height: 68px; }
+  .slogan { font-size: 16px; text-align: right; }
+  .ftr-grid h2 { margin-bottom: 6px; font-size: 12px; }
+  .ftr-col a { font-size: 14px; min-height: 40px; }
+  .ftr-contacts { padding: 16px; }
+  .ftr .ftr-copy { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .ftr-col a { transition: none; } .ftr-col a:hover { transform: none; } }

@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Select'
 import { useI18n } from '@/shared/i18n/I18n'
+import { store } from '@/shared/config/store'
 import { adminApi, type RoleTemplate } from './adminApi'
 import { marketingApi } from './marketingApi'
 import { superApi, type Effect, type FullAdmin, type Restriction } from './superApi'
@@ -77,9 +78,9 @@ function Rights({ admin, templates, onDone }: { admin: FullAdmin; templates: Rol
   )
 }
 
-// Сервер хранит часы входа в UTC, а супер-админ мыслит временем Душанбе (UTC+5).
-export const toUtcHour = (h: number) => (h + 19) % 24
-export const fromUtcHour = (h: number) => (h + 5) % 24
+// Сервер хранит часы входа в UTC, а супер-админ мыслит местным временем магазина.
+export const toUtcHour = (h: number) => (h - store.utcOffsetHours + 24) % 24
+export const fromUtcHour = (h: number) => (h + store.utcOffsetHours) % 24
 
 function Limits({ admin, onDone }: { admin: FullAdmin; onDone: Done }) {
   const { t } = useI18n()
@@ -127,8 +128,8 @@ function Limits({ admin, onDone }: { admin: FullAdmin; onDone: Done }) {
       <MultiPick legend={t('Категории')} options={(categories.data ?? []).map((c) => ({ id: c.id, label: c.name }))} value={categoryIds} onChange={setCategories} />
       <Input label={t('Лимит возврата, сом.')} inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} />
       <Input label={t('Лимит скидки, %')} inputMode="numeric" value={discount} onChange={(e) => setDiscount(e.target.value)} />
-      <Input label={t('Вход с часа (Душанбе)')} inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} />
-      <Input label={t('Вход до часа (Душанбе)')} inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} />
+      <Input label={t('Вход с часа ({city})', { city: store.city })} inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} />
+      <Input label={t('Вход до часа ({city})', { city: store.city })} inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} />
       <Textarea label={t('Разрешённые IP (по одному в строке)')} value={ips} onChange={(e) => setIps(e.target.value)} />
       <Input label={t('Доступ действует до')} type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} />
       <FormError text={err} />

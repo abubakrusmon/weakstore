@@ -14,6 +14,7 @@ import { money } from '@/shared/lib/format'
 import { cartApi, slotLabel, type CheckoutInput, type DeliveryType, type PaymentMethod } from './cartApi'
 import { useCart } from './useCart'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { useStore } from '@/shared/config/useStore'
 import './cart.css'
 import { useI18n } from '@/shared/i18n/I18n'
 
@@ -31,6 +32,7 @@ const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-$
 
 export function CheckoutPage() {
   const { t } = useI18n()
+  const shop = useStore()
   const { user } = useAuth()
   const nav = useNavigate()
   const qc = useQueryClient()
@@ -160,7 +162,7 @@ export function CheckoutPage() {
                   </Select>
                 </div>
               </>
-            ) : <p className="co-note">{t('Заберите заказ в магазине: [адрес магазина]. Мы позвоним, когда он будет готов.')}</p>}
+            ) : <p className="co-note">{shop.address ? t('Заберите заказ в магазине: {address}. Мы позвоним, когда он будет готов.', { address: shop.address }) : t('Заберите заказ в магазине. Мы позвоним, когда он будет готов.')}</p>}
           </fieldset>
 
           <fieldset className="co-block">

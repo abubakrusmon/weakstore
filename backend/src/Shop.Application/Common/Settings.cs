@@ -3,10 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Shop.Application.Common;
 
-/// <summary>Время магазина: Душанбе, UTC+5, без перехода на летнее время. В базе всё хранится в UTC.</summary>
+/// <summary>Время магазина без перехода на летнее время (по умолчанию Душанбе, UTC+5; конфиг Store:UtcOffsetHours). В базе всё хранится в UTC.</summary>
 public static class StoreTime
 {
-    public static readonly TimeSpan Offset = TimeSpan.FromHours(5);
+    public static TimeSpan Offset { get; private set; } = TimeSpan.FromHours(5);
+
+    /// <summary>Вызывается один раз при запуске, до первого запроса.</summary>
+    public static void Configure(double utcOffsetHours)
+    {
+        if (utcOffsetHours is < -12 or > 14) throw new InvalidOperationException("Store:UtcOffsetHours: от -12 до 14.");
+        Offset = TimeSpan.FromHours(utcOffsetHours);
+    }
 
     public static DateTime SlotToUtc(DateOnly date, TimeOnly time) => DateTime.SpecifyKind(date.ToDateTime(time) - Offset, DateTimeKind.Utc);
     public static DateOnly DateOf(DateTime utc) => DateOnly.FromDateTime(utc + Offset);
@@ -51,6 +58,11 @@ public static class SettingKeys
     public const string CompanyName = "store.company_name";
     public const string ContactPhone = "store.contact_phone";
     public const string ContactEmail = "store.contact_email";
+    public const string City = "store.city";
+    public const string PickupAddress = "store.pickup_address";
+    public const string WorkingHours = "store.working_hours";
+    public const string DefaultCompanyName = "WeakStore";
+    public const string DefaultCity = "Душанбе";
     public const string CommissionPercent = "payments.commission_percent";
     public const string TerminalCommissionPercent = "payments.terminal_commission_percent";
     public const string AutoAssignEnabled = "delivery.auto_assign_enabled";
@@ -75,7 +87,10 @@ public static class SettingKeys
         // Пока два следующих не заданы здесь, действуют значения из конфигурации (секция Payments).
         new(UnpaidTimeoutMinutes, "Автоотмена неоплаченного онлайн-заказа через, минут", 30, null, 1, 1440),
         new(HighValueThreshold, "Порог дорогого заказа, сомони", 5000, null, 0, 1000000000),
-        new(CompanyName, "Название компании", null, "WeakStore"),
+        new(CompanyName, "Название компании", null, DefaultCompanyName),
+        new(City, "Город магазина (показывается на сайте)", null, DefaultCity),
+        new(PickupAddress, "Адрес магазина и самовывоза", null, ""),
+        new(WorkingHours, "Часы работы", null, ""),
         new(ContactPhone, "Телефон для клиентов", null, ""),
         new(ContactEmail, "Email для клиентов", null, ""),
         new(CommissionPercent, "Комиссия за онлайн-оплату, % (для финансового отчёта)", 0, null, 0, 100),
