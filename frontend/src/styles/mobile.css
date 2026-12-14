@@ -11,7 +11,6 @@
 :root:root .done-actions .btn { flex: 1 1 200px; text-align: center; line-height: 1.2; padding: 10px 16px; }
 
 /* облачко «0 сомони» на телефоне уходит вниз и не лезет на заголовок */
-@media (max-width: 860px) { :root:root .fd-cloud { right: 22px; left: auto; top: auto; bottom: 18px; } }
 
 @media (max-width: 900px), (pointer: coarse) {
   :root:root :is(.logo, .acc-link, .more, .link-btn, .pm-rm, .auth .links a, .cart-actions button, .cart-actions a, .pp-crumbs a, .pm-item, .acc-row-actions button) { display: inline-flex; align-items: center; min-height: 44px; }

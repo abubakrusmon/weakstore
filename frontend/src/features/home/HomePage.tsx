@@ -11,6 +11,7 @@ import { Showcase } from '@/features/shopper/Showcase'
 import { Icon } from '@/features/admin/icons'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import './home.css'
+import { FreeDelivery } from './Delivery'
 
 const advantages = [
   { icon: 'check', t: 'Оригинальная продукция', d: 'IMEI и серийный номер указаны в заказе, курьер сверяет их при вручении.' },
@@ -178,27 +179,6 @@ const fallbackCats = [
   { n: 'Смартфоны', to: '/catalog?cat=phones' },
   { n: 'Аксессуары', to: '/catalog?cat=accessories' },
 ]
-
-function FreeDelivery() {
-  const { t } = useI18n()
-  return (
-    <section className="container sect" aria-label={t('Бесплатная доставка')}>
-      <div className="fd" data-rv>
-        <div className="fd-text">
-          <strong>{t('Бесплатная доставка')}</strong>
-          <span className="fd-sub">{t('Курьером по Душанбе')}</span>
-        </div>
-        {/* фургон едет по дороге от магазина к дому; ролик склеен в бесконечную петлю */}
-        <div className="fd-media">
-          <video className="fd-video" autoPlay muted loop playsInline preload="metadata" poster="/img/delivery-poster.jpg" aria-label={`WeakStore → ${t('Ваш дом')}`} tabIndex={-1}>
-            <source src="/img/delivery.mp4" type="video/mp4" />
-          </video>
-          <div className="fd-cloud"><b>0</b><small>{t('сомони')}</small></div>
-        </div>
-      </div>
-    </section>
-  )
-}
 
 function GuestHome() {
   const { t } = useI18n()

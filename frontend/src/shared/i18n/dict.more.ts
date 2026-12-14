@@ -133,7 +133,13 @@ const cart: Row[] = [
   ['Оплата при получении', 'Pay on delivery', 'Пардохт ҳангоми гирифтан'],
 ]
 
-const rows: Row[] = [...shopper, ...admin, ...courier, ...cart]
+const home: Row[] = [
+  ['Вы оформляете заказ', 'You place an order', 'Шумо фармоиш медиҳед'],
+  ['Курьер выезжает к вам', 'The courier heads to you', 'Хаткашон сӯи шумо меояд'],
+  ['Оплата онлайн или курьеру', 'Pay online or to the courier', 'Пардохт онлайн ё ба хаткашон'],
+]
+
+const rows: Row[] = [...shopper, ...admin, ...courier, ...cart, ...home]
 
 export const enMore: Record<string, string> = Object.fromEntries(rows.map(([ru, en]) => [ru, en]))
 export const tgMore: Record<string, string> = Object.fromEntries(rows.map(([ru, , tg]) => [ru, tg]))
