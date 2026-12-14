@@ -11,6 +11,7 @@ import { useI18n, type Translate } from '@/shared/i18n/I18n'
 import { AutoAssignPanel } from './AutoAssignPanel'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Empty } from '@/shared/ui/Empty'
+import { LiveMap, type MapPoint } from '@/shared/ui/LiveMap'
 
 const ago = (iso: string | null, t: Translate) => {
   if (!iso) return t('нет данных')
@@ -57,6 +58,12 @@ export function DispatchPage() {
   const { t } = useI18n()
   const q = useQuery({ queryKey: ['adm-live'], queryFn: adminApi.live, refetchInterval: 15_000, retry: false })
   const d = q.data
+  // Курьеры синим, адреса заказов (у которых известны координаты) — оранжевым.
+  const points: MapPoint[] = !d ? [] : [
+    ...d.couriers.flatMap((c) => (c.lat != null && c.lng != null ? [{ id: c.id, lat: c.lat, lng: c.lng, label: c.name, kind: 'courier' as const }] : [])),
+    ...[...d.unassigned, ...d.couriers.flatMap((c) => c.orders)].flatMap((o) =>
+      (o.lat != null && o.lng != null ? [{ id: o.id, lat: o.lat, lng: o.lng, label: `№${o.number} ${o.addressText ?? ''}`, kind: 'order' as const }] : [])),
+  ]
   return (
     <>
       <div className="adm-head"><h1>{t('Диспетчерская')}</h1><span className="adm-muted">{t('Обновляется каждые 15 секунд')}</span></div>
@@ -65,6 +72,7 @@ export function DispatchPage() {
       {q.isError && <p role="alert" className="form-error">{messageOf(q.error)}</p>}
       {d && (
         <>
+          <LiveMap label={t('Курьеры и заказы на карте')} points={points} />
           <section className="adm-panel" aria-label={t('Заказы без курьера')}>
             <h2>{t('Без курьера ({n})', { n: d.unassigned.length })}</h2>
             {d.unassigned.length === 0 ? <p className="adm-muted">{t('Все заказы распределены.')}</p> : (

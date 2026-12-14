@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { dateTime } from '@/shared/lib/format'
 import { useI18n } from '@/shared/i18n/I18n'
+import { LiveMap } from '@/shared/ui/LiveMap'
 import { shopperApi } from './shopperApi'
 import './shopper.css'
 
@@ -48,6 +49,9 @@ export function OrderExtras({ order }: { order: Order }) {
             : tr.etaMinutes != null ? <p><strong>{t('Будет примерно через {m} мин', { m: tr.etaMinutes })}</strong></p>
               : tr.dueAt ? <p>{t('Ожидайте к {d}', { d: dateTime(tr.dueAt) })}</p> : null}
           {!!tr.stopsBefore && <p className="co-note">{t('Заказов перед вашим: {n}', { n: tr.stopsBefore })}</p>}
+          {tr.lat != null && tr.lng != null && (
+            <LiveMap label={t('Курьер на карте')} points={[{ id: 'courier', lat: tr.lat, lng: tr.lng, kind: 'courier', label: tr.courierName ?? t('Курьер') }]} />
+          )}
           {tr.lat != null && tr.lng != null && (
             <a className="btn btn-secondary" target="_blank" rel="noreferrer"
               href={`https://www.openstreetmap.org/?mlat=${tr.lat}&mlon=${tr.lng}#map=16/${tr.lat}/${tr.lng}`}>{t('Показать на карте')}</a>

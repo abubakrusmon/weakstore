@@ -1,0 +1,2 @@
+.live-map { height: 320px; border-radius: var(--r); border: 1px solid var(--border); overflow: hidden; isolation: isolate; background: var(--surface); }
+@media (max-width: 600px) { .live-map { height: 240px; } }
