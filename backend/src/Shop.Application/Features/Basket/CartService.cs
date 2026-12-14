@@ -9,7 +9,7 @@ namespace Shop.Application.Features.Basket;
 public sealed record CartItemDto(
     Guid VariantId, Guid ProductId, string ProductName, string VariantName, string Sku, string? Image,
     decimal Price, decimal? OldPrice, int Quantity, bool IsSelected, int Available, decimal LineTotal, string? Warning,
-    string? PromotionName = null);
+    string? PromotionName = null, string? Slug = null);
 
 public sealed record CartDto(
     Guid CartId, string? GuestToken, IReadOnlyList<CartItemDto> Items,
@@ -106,7 +106,7 @@ public sealed class CartService(IAppDbContext db, ICurrentUser current)
             var lineTotal = price.Price * item.Quantity;
             items.Add(new CartItemDto(
                 variant.Id, product.Id, product.Name, variant.Name, variant.Sku, product.ImageUrls.FirstOrDefault(),
-                price.Price, price.OldPrice, item.Quantity, item.IsSelected, available, lineTotal, warning, price.PromotionName));
+                price.Price, price.OldPrice, item.Quantity, item.IsSelected, available, lineTotal, warning, price.PromotionName, product.Slug));
             if (item.IsSelected && warning is null) lines.Add(new PromoLine(product.Id, product.CategoryId, lineTotal));
         }
 

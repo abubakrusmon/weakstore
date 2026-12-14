@@ -4,7 +4,7 @@ import { api } from '@/shared/api/client'
 export interface CartItem {
   variantId: string; productId: string; productName: string; variantName: string; sku: string; image: string | null
   price: number; oldPrice: number | null; quantity: number; isSelected: boolean; available: number
-  lineTotal: number; warning: string | null; promotionName?: string | null
+  lineTotal: number; warning: string | null; promotionName?: string | null; slug?: string | null
 }
 
 export interface Cart {

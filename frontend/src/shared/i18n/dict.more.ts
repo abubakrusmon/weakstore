@@ -125,7 +125,15 @@ const courier: Row[] = [
   ['Понятно', 'Got it', 'Фаҳмо'],
 ]
 
-const rows: Row[] = [...shopper, ...admin, ...courier]
+const cart: Row[] = [
+  ['Артикул', 'SKU', 'Артикул'],
+  ['Выгода {s}', 'You save {s}', 'Фоидаи шумо {s}'],
+  ['{p} за штуку', '{p} each', '{p} барои як дона'],
+  ['Осталось {n} шт.', 'Only {n} left', 'Ҳамагӣ {n} дона монд'],
+  ['Оплата при получении', 'Pay on delivery', 'Пардохт ҳангоми гирифтан'],
+]
+
+const rows: Row[] = [...shopper, ...admin, ...courier, ...cart]
 
 export const enMore: Record<string, string> = Object.fromEntries(rows.map(([ru, en]) => [ru, en]))
 export const tgMore: Record<string, string> = Object.fromEntries(rows.map(([ru, , tg]) => [ru, tg]))
