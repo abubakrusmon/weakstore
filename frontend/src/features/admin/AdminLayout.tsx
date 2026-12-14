@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Skeleton } from '@/shared/ui/Skeleton'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import { LangMenu } from '@/app/LangMenu'
@@ -96,7 +97,7 @@ export function AdminLayout() {
           <Link to="/change-password" className="adm-linkbtn">{t('Сменить пароль')}</Link>
           <button type="button" className="btn btn-secondary" onClick={() => void logout()}>{t('Выйти')}</button>
         </header>
-        <main className="adm-content"><MaintenanceGate><Outlet /></MaintenanceGate></main>
+        <main className="adm-content"><MaintenanceGate><Suspense fallback={<Skeleton variant="table" />}><Outlet /></Suspense></MaintenanceGate></main>
       </div>
     </div>
   )

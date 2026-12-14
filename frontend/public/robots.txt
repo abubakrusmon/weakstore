@@ -1,0 +1,9 @@
+# Служебные разделы поисковикам не нужны.
+User-agent: *
+Disallow: /admin
+Disallow: /courier
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /login
+Disallow: /api/

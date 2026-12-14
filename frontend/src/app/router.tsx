@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createBrowserRouter, Navigate, Outlet, ScrollRestoration, type RouteObject } from 'react-router-dom'
 import { ShopLayout } from './ShopLayout'
@@ -32,37 +32,8 @@ import { BonusesPage } from '@/features/account/BonusesPage'
 import { ProfilePage } from '@/features/account/ProfilePage'
 import { ProfileHubPage } from '@/features/account/ProfileHubPage'
 import { AdminLayout } from '@/features/admin/AdminLayout'
-import { DashboardPage } from '@/features/admin/DashboardPage'
-import { AdminOrdersPage } from '@/features/admin/AdminOrdersPage'
-import { NewOrderPage } from '@/features/admin/NewOrderPage'
-import { AdminOrderPage } from '@/features/admin/AdminOrderPage'
-import { CouriersPage } from '@/features/admin/CouriersPage'
-import { AdminProductsPage } from '@/features/admin/AdminProductsPage'
-import { ProductEditPage } from '@/features/admin/ProductEditPage'
-import { StockPage } from '@/features/admin/StockPage'
-import { PromoPage } from '@/features/admin/PromoPage'
-import { AdminsPage } from '@/features/admin/AdminsPage'
-import { AuditPage } from '@/features/admin/AuditPage'
-import { FinancePage } from '@/features/admin/FinancePage'
-import { CustomersPage } from '@/features/admin/CustomersPage'
-import { ReviewsPage } from '@/features/admin/ReviewsPage'
-import { ZonesPage } from '@/features/admin/ZonesPage'
-import { DispatchPage } from '@/features/admin/DispatchPage'
-import { ReportsPage } from '@/features/admin/ReportsPage'
-import { BannersPage } from '@/features/admin/BannersPage'
-import { CollectionsPage } from '@/features/admin/CollectionsPage'
-import { DiscountsPage } from '@/features/admin/DiscountsPage'
-import { ContentPages } from '@/features/admin/ContentPages'
-import { TemplatesPage } from '@/features/admin/TemplatesPage'
 import { StaticPage } from '@/features/info/StaticPage'
 import { Realtime } from '@/shared/realtime/Realtime'
-import { CategoriesPage } from '@/features/admin/CategoriesPage'
-import { ImportPage } from '@/features/admin/ImportPage'
-import { CourierCardPage } from '@/features/admin/CourierCardPage'
-import { ChatPage } from '@/features/admin/ChatPage'
-import { RolesPage } from '@/features/admin/RolesPage'
-import { SettingsPage } from '@/features/admin/SettingsPage'
-import { ApprovalsPage } from '@/features/admin/ApprovalsPage'
 import { CourierLayout } from '@/features/courier/CourierLayout'
 import { CourierOrdersPage } from '@/features/courier/CourierOrdersPage'
 import { CourierOrderPage } from '@/features/courier/CourierOrderPage'
@@ -71,6 +42,37 @@ import { CourierStatsPage } from '@/features/courier/CourierStatsPage'
 import { CourierRoutePage } from '@/features/courier/CourierRoutePage'
 import { CourierChatPage } from '@/features/courier/CourierChatPage'
 import { CourierNotificationsPage } from '@/features/courier/CourierNotificationsPage'
+
+// Экраны панелей подгружаются по требованию: покупатель их не скачивает.
+const DashboardPage = lazy(() => import('@/features/admin/DashboardPage').then((x) => ({ default: x.DashboardPage })))
+const AdminOrdersPage = lazy(() => import('@/features/admin/AdminOrdersPage').then((x) => ({ default: x.AdminOrdersPage })))
+const NewOrderPage = lazy(() => import('@/features/admin/NewOrderPage').then((x) => ({ default: x.NewOrderPage })))
+const AdminOrderPage = lazy(() => import('@/features/admin/AdminOrderPage').then((x) => ({ default: x.AdminOrderPage })))
+const CouriersPage = lazy(() => import('@/features/admin/CouriersPage').then((x) => ({ default: x.CouriersPage })))
+const AdminProductsPage = lazy(() => import('@/features/admin/AdminProductsPage').then((x) => ({ default: x.AdminProductsPage })))
+const ProductEditPage = lazy(() => import('@/features/admin/ProductEditPage').then((x) => ({ default: x.ProductEditPage })))
+const StockPage = lazy(() => import('@/features/admin/StockPage').then((x) => ({ default: x.StockPage })))
+const PromoPage = lazy(() => import('@/features/admin/PromoPage').then((x) => ({ default: x.PromoPage })))
+const AdminsPage = lazy(() => import('@/features/admin/AdminsPage').then((x) => ({ default: x.AdminsPage })))
+const AuditPage = lazy(() => import('@/features/admin/AuditPage').then((x) => ({ default: x.AuditPage })))
+const FinancePage = lazy(() => import('@/features/admin/FinancePage').then((x) => ({ default: x.FinancePage })))
+const CustomersPage = lazy(() => import('@/features/admin/CustomersPage').then((x) => ({ default: x.CustomersPage })))
+const ReviewsPage = lazy(() => import('@/features/admin/ReviewsPage').then((x) => ({ default: x.ReviewsPage })))
+const ZonesPage = lazy(() => import('@/features/admin/ZonesPage').then((x) => ({ default: x.ZonesPage })))
+const DispatchPage = lazy(() => import('@/features/admin/DispatchPage').then((x) => ({ default: x.DispatchPage })))
+const ReportsPage = lazy(() => import('@/features/admin/ReportsPage').then((x) => ({ default: x.ReportsPage })))
+const BannersPage = lazy(() => import('@/features/admin/BannersPage').then((x) => ({ default: x.BannersPage })))
+const CollectionsPage = lazy(() => import('@/features/admin/CollectionsPage').then((x) => ({ default: x.CollectionsPage })))
+const DiscountsPage = lazy(() => import('@/features/admin/DiscountsPage').then((x) => ({ default: x.DiscountsPage })))
+const ContentPages = lazy(() => import('@/features/admin/ContentPages').then((x) => ({ default: x.ContentPages })))
+const TemplatesPage = lazy(() => import('@/features/admin/TemplatesPage').then((x) => ({ default: x.TemplatesPage })))
+const CategoriesPage = lazy(() => import('@/features/admin/CategoriesPage').then((x) => ({ default: x.CategoriesPage })))
+const ImportPage = lazy(() => import('@/features/admin/ImportPage').then((x) => ({ default: x.ImportPage })))
+const CourierCardPage = lazy(() => import('@/features/admin/CourierCardPage').then((x) => ({ default: x.CourierCardPage })))
+const ChatPage = lazy(() => import('@/features/admin/ChatPage').then((x) => ({ default: x.ChatPage })))
+const RolesPage = lazy(() => import('@/features/admin/RolesPage').then((x) => ({ default: x.RolesPage })))
+const SettingsPage = lazy(() => import('@/features/admin/SettingsPage').then((x) => ({ default: x.SettingsPage })))
+const ApprovalsPage = lazy(() => import('@/features/admin/ApprovalsPage').then((x) => ({ default: x.ApprovalsPage })))
 
 function Root() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }))
