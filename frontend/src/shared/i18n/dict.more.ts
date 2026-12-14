@@ -146,6 +146,7 @@ const config: Row[] = [
   ['Время местное ({city}).', 'Local time ({city}).', 'Вақти маҳаллӣ ({city}).'],
   ['Курьер', 'Courier', 'Хаткашон'],
   ['Наверх', 'Back to top', 'Ба боло'],
+  ['Напишите или позвоните — поможем с выбором и заказом.', 'Write or call us — we will help you choose and order.', 'Нависед ё занг занед — дар интихоб ва фармоиш кумак мекунем.'],
   ['© {name} — телефоны и аксессуары', '© {name} — phones and accessories', '© {name} — телефонҳо ва лавозимот'],
   ['Заберите заказ в магазине: {address}. Мы позвоним, когда он будет готов.', 'Pick up your order at the store: {address}. We will call when it is ready.', 'Фармоишро аз мағоза гиред: {address}. Ҳангоми омода шуданаш занг мезанем.'],
   ['Заберите заказ в магазине. Мы позвоним, когда он будет готов.', 'Pick up your order at the store. We will call when it is ready.', 'Фармоишро аз мағоза гиред. Ҳангоми омода шуданаш занг мезанем.'],
